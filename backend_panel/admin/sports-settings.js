@@ -20,6 +20,7 @@
   let loaded = false;
   let busy = false;
   let dirty = false;
+  let photoImportDate = '';
   const day = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
   });
@@ -408,6 +409,30 @@
     });
   }
 
+  function combinePhotoMatches(previous, incoming) {
+    const combined = [...previous];
+    const indexes = new Map(combined.map((match, index) => [
+      normalizeLabel([match.time, match.league, match.match].join('|')), index
+    ]));
+    for (const match of incoming) {
+      const key = normalizeLabel([match.time, match.league, match.match].join('|'));
+      const index = indexes.get(key);
+      if (index === undefined) {
+        indexes.set(key, combined.length);
+        combined.push(match);
+        continue;
+      }
+      const existing = combined[index];
+      combined[index] = {
+        ...existing,
+        league: existing.league || match.league,
+        channels: [...new Map([...(existing.channels || []), ...(match.channels || [])]
+          .map(channel => [normalizeLabel(channel), channel])).values()]
+      };
+    }
+    return combined;
+  }
+
   function renderAgenda(data) {
     loaded = true;
     loadedDate = data.date;
@@ -437,6 +462,7 @@
       dateInput.value = loadedDate;
       return;
     }
+    photoImportDate = '';
     loaded = false;
     setBusy(true);
     status.textContent = 'Carregando agenda…';
@@ -491,41 +517,64 @@
   });
 
   photoInput.addEventListener('change', () => {
-    const file = photoInput.files?.[0];
-    photoStatus.textContent = file ? file.name + ' selecionada. Toque em “Extrair jogos” para preencher a agenda.' :
+    const files = [...(photoInput.files || [])];
+    photoStatus.textContent = files.length ? files.length + (files.length === 1 ? ' foto selecionada.' : ' fotos selecionadas.') + ' Toque em “Extrair fotos” para reunir os jogos no rascunho.' :
       'Revise os dados extraídos e publique quando estiverem corretos.';
-    extractPhoto.disabled = !loaded || busy || !file;
+    extractPhoto.disabled = !loaded || busy || !files.length;
   });
 
   extractPhoto.addEventListener('click', async () => {
-    const file = photoInput.files?.[0];
-    if (!loaded || busy || !file) return;
-    if (dirty && !confirm('Descartar as alterações atuais e substituir pelos jogos extraídos da foto?')) return;
-    if (file.size > 8 * 1024 * 1024) {
-      photoStatus.textContent = 'A imagem precisa ter até 8 MB.';
+    const files = [...(photoInput.files || [])];
+    if (!loaded || busy || !files.length) return;
+    if (files.length > 4) {
+      photoStatus.textContent = 'Selecione no máximo quatro fotos por vez.';
       return;
     }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      photoStatus.textContent = 'Use uma foto JPG, PNG ou WebP.';
+    if (files.some(file => file.size > 8 * 1024 * 1024)) {
+      photoStatus.textContent = 'Cada foto precisa ter até 8 MB.';
       return;
     }
+    if (files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+      photoStatus.textContent = 'Use fotos JPG, PNG ou WebP.';
+      return;
+    }
+    const appending = photoImportDate === loadedDate;
+    if (dirty && !appending && !confirm('Substituir a agenda atual pelos jogos extraídos das fotos?')) return;
 
     setBusy(true);
-    photoStatus.textContent = 'Lendo a imagem e procurando horários, partidas e canais…';
+    photoStatus.textContent = 'Lendo ' + files.length + (files.length === 1 ? ' foto' : ' fotos') + ' e reunindo os jogos…';
     try {
-      const response = await fetch('/admin/sports/calendar/' + encodeURIComponent(loadedDate) + '/image', {
-        method: 'POST',
-        headers: { 'Content-Type': file.type },
-        body: file
-      });
-      const result = await response.json().catch(() => ({}));
-      if (response.status === 401) logout();
-      if (!response.ok) throw new Error(result.error || 'Não foi possível ler esta imagem.');
-      renderAgenda({ date: loadedDate, manual: false, draft: true, draft_available: false, matches: result.matches });
+      const extracted = [];
+      const failures = [];
+      for (let index = 0; index < files.length; index += 1) {
+        const file = files[index];
+        photoStatus.textContent = 'Lendo foto ' + (index + 1) + ' de ' + files.length + ': ' + file.name;
+        try {
+          const response = await fetch('/admin/sports/calendar/' + encodeURIComponent(loadedDate) + '/image', {
+            method: 'POST',
+            headers: { 'Content-Type': file.type },
+            body: file
+          });
+          const result = await response.json().catch(() => ({}));
+          if (response.status === 401) logout();
+          if (!response.ok) throw new Error(result.error || 'não foi possível ler');
+          extracted.push(...(result.matches || []));
+        } catch (error) {
+          failures.push(file.name + ': ' + error.message);
+        }
+      }
+      if (!extracted.length) throw new Error(failures.join(' · ') || 'Não reconheci jogos nas fotos.');
+      const previous = appending ? readMatches() : [];
+      const matches = combinePhotoMatches(previous, extracted);
+      renderAgenda({ date: loadedDate, manual: false, draft: true, draft_available: false, matches });
+      photoImportDate = loadedDate;
       dirty = true;
-      const count = result.matches.length;
-      status.textContent = count + (count === 1 ? ' jogo extraído da foto.' : ' jogos extraídos da foto.');
-      photoStatus.textContent = 'Extração concluída. Revise os cartões e os canais antes de publicar.';
+      const count = extracted.length;
+      status.textContent = matches.length + (matches.length === 1 ? ' jogo no rascunho.' : ' jogos no rascunho.') +
+        (appending ? ' Novos jogos acrescentados às fotos anteriores.' : '');
+      photoStatus.textContent = count + (count === 1 ? ' jogo reconhecido' : ' jogos reconhecidos') + ' em ' + files.length +
+        (files.length === 1 ? ' foto.' : ' fotos.') + (failures.length ? ' Algumas fotos falharam: ' + failures.join(' · ') : '') +
+        ' Revise e publique a agenda quando estiver correta.';
       photoInput.value = '';
       games.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
