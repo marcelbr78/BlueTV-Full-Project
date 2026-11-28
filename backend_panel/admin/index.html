@@ -150,12 +150,14 @@
     .sports-team-picker{position:relative}
     .sports-team-list{position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;max-height:240px;overflow-y:auto;overscroll-behavior:contain;background:#211d32;border:1px solid #a855f766;border-radius:9px;box-shadow:0 12px 28px #0009;padding:5px}
     .sports-team-list[hidden]{display:none}
-    .sports-team-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:#f1edf8;text-align:left;font:inherit;font-size:12px;cursor:pointer}
+    .sports-team-option{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-radius:6px;background:transparent;color:#f1edf8;text-align:left;font:inherit;font-size:12px;cursor:pointer}
+    .sports-team-option .sports-team-logo,.sports-team-option .sports-team-fallback{width:26px;height:26px;flex-basis:26px;padding:3px;font-size:9px}
     .sports-team-option:hover,.sports-team-option:focus{background:#704097;color:#fff;outline:none}
     .sports-team-list p{padding:10px;color:#aaa3b8;font-size:11px;line-height:1.45}
     .sports-field-league select{margin-top:5px}
     .sports-field-league input{margin-top:7px}
     .sports-team-catalog-status{grid-column:1/-1;color:#8f899f;font-size:10px;line-height:1.4}
+    .sports-team-catalog-status a{color:#8cddff}
     .sports-channel-editor{padding:0 14px 12px}
     .sports-channel-title{color:#c4bed2;font-size:11px;font-weight:700;margin-bottom:8px}
     .sports-channel-options{display:flex;flex-wrap:wrap;gap:7px}
@@ -1916,6 +1918,6 @@ setInterval(() => {
   if (document.getElementById('clients').classList.contains('active')) loadClients();
 }, 30000);
 </script>
-<script src="/admin/sports-settings.js?v=9"></script>
+<script src="/admin/sports-settings.js?v=11"></script>
 </body>
 </html>

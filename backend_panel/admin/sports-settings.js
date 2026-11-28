@@ -158,10 +158,17 @@
         list.append(create('p', term ? 'Nenhum resultado. Você pode manter o nome digitado.' : 'Nenhum time carregado. Digite o nome manualmente.'));
       } else {
         for (const team of filtered) {
-          const option = create('button', team.name);
+          const option = create('button');
           Object.assign(option, { type: 'button', className: 'sports-team-option', role: 'option' });
+          option.append(teamMark(team.name, validLogo(team.logo)), create('span', team.name));
           option.addEventListener('click', () => {
             control.value = team.name;
+            const card = picker.closest('.sports-match');
+            const side = picker.dataset.picker;
+            if (card && side) {
+              card.dataset[side] = team.name;
+              card.dataset[side + 'Logo'] = validLogo(team.logo);
+            }
             control.dispatchEvent(new Event('input', { bubbles: true }));
             list.hidden = true;
           });
@@ -187,7 +194,7 @@
   function validLogo(value) {
     try {
       const url = new URL(value);
-      return url.protocol === 'https:' && ['media.api-sports.io', 'conteudo.cbf.com.br'].includes(url.hostname)
+      return url.protocol === 'https:' && ['img.thesports.com', 'media.api-sports.io', 'conteudo.cbf.com.br'].includes(url.hostname)
         ? url.href : '';
     } catch {
       return '';
@@ -261,17 +268,17 @@
   function renderMatch(match) {
     const card = create('article');
     card.className = 'sports-match';
+    const sides = typeof match.match === 'string' ? match.match.split(/\s+(?:x|×|vs\.?|versus)\s+/i, 2) : [];
+    const home = match.home || sides[0] || '';
+    const away = match.away || sides[1] || '';
     card.dataset.homeLogo = validLogo(match.homeLogo);
     card.dataset.awayLogo = validLogo(match.awayLogo);
-    card.dataset.home = match.home || '';
-    card.dataset.away = match.away || '';
+    card.dataset.home = home;
+    card.dataset.away = away;
     const preview = create('div');
     preview.className = 'sports-match-preview';
     const details = create('div');
     details.className = 'sports-match-fields';
-    const sides = typeof match.match === 'string' ? match.match.split(/\s+(?:x|×|vs\.?|versus)\s+/i, 2) : [];
-    const home = match.home || sides[0] || '';
-    const away = match.away || sides[1] || '';
     const league = match.league || '';
     const leagueField = competitionField(league);
     const timeField = input('Horário de Brasília', 'time', match.time, null, true, 'time');
@@ -352,11 +359,19 @@
     if (card.dataset.teamRequest !== String(requestId) || normalizeLabel(leagueForCard(card)) !== normalizeLabel(competition.name)) return;
     if (result?.teams?.length) {
       card.teamOptions = result.teams;
+      const badgeCount = result.teams.filter(team => validLogo(team.logo)).length;
+      const badgeText = badgeCount ? ' ' + badgeCount + (badgeCount === 1 ? ' escudo disponível.' : ' escudos disponíveis.') :
+        ' Os escudos não estão disponíveis para esta lista.';
       status.textContent = result.source === 'api-football'
-        ? result.teams.length + ' clubes carregados do catálogo atualizado.'
+        ? result.teams.length + ' clubes carregados do catálogo atualizado.' + badgeText
         : dynamicTeamCatalog
-          ? result.teams.length + ' sugestões locais; o catálogo online não respondeu. Você também pode digitar outro time.'
-          : result.teams.length + ' sugestões locais. Para carregar todos os clubes atuais, configure FOOTBALL_API_KEY no serviço BlueTV no Render.';
+          ? result.teams.length + ' sugestões locais; o catálogo online não respondeu. Você também pode digitar outro time.' + badgeText
+          : result.teams.length + ' clubes disponíveis.' + badgeText;
+      if (result.logoSource === 'SportScore') {
+        const credit = create('a', 'Powered by SportScore');
+        Object.assign(credit, { href: 'https://sportscore.com/', target: '_blank', rel: 'noopener noreferrer' });
+        status.append(document.createTextNode(' '), credit);
+      }
     } else {
       status.textContent = 'Não foi possível carregar a lista. Você pode digitar o nome do time.';
     }
@@ -405,7 +420,9 @@
       const league = leagueForCard(card);
       const time = card.querySelector('[data-field="time"]').value;
       const channels = [...card.querySelectorAll('input:checked')].map(control => control.value);
-      return { match: [home, away].filter(Boolean).join(' x '), league, time, channels };
+      const homeLogo = normalizeLabel(home) === normalizeLabel(card.dataset.home) ? card.dataset.homeLogo : '';
+      const awayLogo = normalizeLabel(away) === normalizeLabel(card.dataset.away) ? card.dataset.awayLogo : '';
+      return { match: [home, away].filter(Boolean).join(' x '), league, time, channels, homeLogo, awayLogo };
     });
   }
 
