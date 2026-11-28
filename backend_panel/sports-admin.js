@@ -3,6 +3,7 @@ const { baseChannels, normalizePremiereChannels } = require('./sports-channels')
 const { completePublishedSerieA } = require('./services/brasileirao-agenda');
 const { extractAgendaPhoto, supportedImage } = require('./services/agenda-photo');
 const sportsCatalog = require('./services/sports-catalog');
+const sportsStandings = require('./services/sports-standings');
 
 function isCalendarDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -12,6 +13,24 @@ function isCalendarDate(value) {
 
 function channelName(channel) {
   return typeof channel === 'string' ? channel : channel?.name;
+}
+
+function normalizeTeam(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function safeTeamLogo(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return '';
+    if (url.hostname === 'img.thesports.com') return url.href;
+    if (url.hostname === 'media.api-sports.io' && /^\/football\/teams\/[\w.-]+$/i.test(url.pathname)) return url.href;
+    if (url.hostname === 'conteudo.cbf.com.br' && /^\/clubes\/\d+\/escudo\.(?:jpg|png|webp)$/i.test(url.pathname)) return url.href;
+    return '';
+  } catch {
+    return '';
+  }
 }
 
 function normalizeChannels(values) {
@@ -74,7 +93,32 @@ function registerSportsAdmin(app, db, requireAuth, requireApiKey, getAutomaticAg
   app.get('/admin/sports/teams', requireAuth, route(async (req, res) => {
     const competition = typeof req.query.competition === 'string' ? req.query.competition.trim() : '';
     if (!competition || competition.length > 120) return res.status(400).json({ error: 'Selecione um campeonato.' });
-    res.json(await sportsCatalog.getTeams(competition));
+    const catalog = await sportsCatalog.getTeams(competition);
+    let standingTeams = [];
+    let logoSource = catalog.source;
+    try {
+      const standings = await sportsStandings.getCompetitionStandings(competition, todayStr().slice(0, 4));
+      if (standings?.available && Array.isArray(standings.teams)) {
+        standingTeams = standings.teams;
+        logoSource = standings.source || logoSource;
+      }
+    } catch (error) {
+      console.warn('Escudos da tabela indisponíveis:', error.code || error.name);
+    }
+    const logos = new Map(standingTeams.map(team => [normalizeTeam(team.club), safeTeamLogo(team.logo)]));
+    const teams = new Map();
+    for (const team of [...(catalog.teams || []), ...standingTeams.map(team => ({ name: team.club, logo: team.logo }))]) {
+      if (!team?.name) continue;
+      const key = normalizeTeam(team.name);
+      const existing = teams.get(key);
+      teams.set(key, {
+        id: team.id ?? existing?.id ?? null,
+        name: existing?.name || team.name,
+        logo: safeTeamLogo(team.logo) || logos.get(key) || existing?.logo || ''
+      });
+    }
+    res.json({ teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+      source: catalog.source, logoSource });
   }));
 
   app.put('/admin/sports/channels', requireAuth, route(async (req, res) => {
@@ -135,7 +179,9 @@ function registerSportsAdmin(app, db, requireAuth, requireApiKey, getAutomaticAg
       const channels = normalizeChannels(entry.channels).map(name => originalChannels.get(name.toLowerCase()) ?? name);
       const id = original?.id > 0 && !ids.has(original.id) ? original.id : nextId++;
       ids.add(id);
-      return { leagueLogo: '', ...original, id, match, league, time, channels };
+      const homeLogo = entry.homeLogo === undefined ? safeTeamLogo(original?.homeLogo) : safeTeamLogo(entry.homeLogo);
+      const awayLogo = entry.awayLogo === undefined ? safeTeamLogo(original?.awayLogo) : safeTeamLogo(entry.awayLogo);
+      return { leagueLogo: '', ...original, id, match, league, time, channels, homeLogo, awayLogo };
     }).sort((a, b) => a.time.localeCompare(b.time));
     await db.run(
       'INSERT OR REPLACE INTO sports_agenda_manual (date, matches) VALUES (?, ?)',
