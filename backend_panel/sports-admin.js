@@ -107,7 +107,10 @@ function registerSportsAdmin(app, db, requireAuth, requireApiKey, getAutomaticAg
     }
     const logos = new Map(standingTeams.map(team => [normalizeTeam(team.club), safeTeamLogo(team.logo)]));
     const teams = new Map();
-    for (const team of [...(catalog.teams || []), ...standingTeams.map(team => ({ name: team.club, logo: team.logo }))]) {
+    const selectedTeams = standingTeams.length
+      ? standingTeams.map(team => ({ name: team.club, logo: team.logo }))
+      : (catalog.teams || []);
+    for (const team of selectedTeams) {
       if (!team?.name) continue;
       const key = normalizeTeam(team.name);
       const existing = teams.get(key);
