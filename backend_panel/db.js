@@ -28,6 +28,21 @@ async function initDb() {
     sha256 TEXT NOT NULL
   )`);
 
+  await run(`CREATE TABLE IF NOT EXISTS mario_lineup (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    source_code TEXT,
+    channels TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`);
+
+  await run(`CREATE TABLE IF NOT EXISTS mario_update_chunks (
+    file_id TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (file_id, chunk_index)
+  )`);
+
   await run(`CREATE TABLE IF NOT EXISTS bluetv_releases (
     version_code INTEGER PRIMARY KEY,
     version_name TEXT NOT NULL,
