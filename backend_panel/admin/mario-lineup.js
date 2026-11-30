@@ -3,6 +3,7 @@
   const account = byId('marioCatalogAccount');
   const load = byId('marioLoadCatalog');
   const search = byId('marioCatalogSearch');
+  const selectAll = byId('marioCatalogSelectAll');
   const results = byId('marioCatalogResults');
   const more = byId('marioCatalogMore');
   const selected = byId('marioLineupSelection');
@@ -11,11 +12,13 @@
   const catalogStatus = byId('marioCatalogStatus');
   const status = byId('marioLineupStatus');
   const pageSize = 60;
+  const selectionLimit = 200;
 
   let lineup;
   let channels = [];
   let source = '';
   let catalog = [];
+  let matches = [];
   let catalogLoaded = false;
   let pendingCatalog = false;
   let pendingPublish = false;
@@ -43,13 +46,22 @@
     return el;
   }
 
+  function drawSelectAll() {
+    const chosen = new Set(channels.map(keyOf));
+    const count = matches.filter(item => chosen.has(item.stream_id)).length;
+    selectAll.checked = matches.length > 0 && count === matches.length;
+    selectAll.indeterminate = count > 0 && !selectAll.checked;
+    selectAll.disabled = search.disabled || pendingPublish || !search.value.trim() || !matches.length;
+  }
+
   function drawCatalog() {
     results.replaceChildren();
     search.disabled = !catalogLoaded || pendingCatalog || source !== account.value;
     more.hidden = true;
-    if (!catalogLoaded) return;
     const query = normalize(search.value.trim());
-    const matches = catalog.filter(item => item.searchName.includes(query));
+    matches = catalogLoaded ? catalog.filter(item => item.searchName.includes(query)) : [];
+    drawSelectAll();
+    if (!catalogLoaded) return;
     const chosen = new Set(channels.map(keyOf));
     catalogStatus.textContent = matches.length ? matches.length + ' canais encontrados.' : 'Nenhum canal encontrado.';
     const fragment = document.createDocumentFragment();
@@ -63,7 +75,7 @@
       toggle.addEventListener('change', () => {
         if (!toggle.checked) {
           channels = channels.filter(item => item.stream_id !== stream_id);
-        } else if (channels.length < 200) {
+        } else if (channels.length < selectionLimit) {
           channels.push({ type, stream_id, name });
         } else {
           toggle.checked = false;
@@ -71,6 +83,7 @@
           return;
         }
         drawSelection();
+        drawSelectAll();
       });
       row.append(toggle, document.createTextNode(name));
       fragment.append(row);
@@ -105,7 +118,7 @@
       row.append(label, controls);
       selected.append(row);
     });
-    prime.disabled = blocked || channels.some(item => item.type === 'prime_video') || channels.length >= 200;
+    prime.disabled = blocked || channels.some(item => item.type === 'prime_video') || channels.length >= selectionLimit;
     publish.disabled = blocked;
     account.disabled = pendingPublish || pendingCatalog || account.options.length <= 1;
     load.disabled = account.disabled || !account.value;
@@ -159,6 +172,22 @@
   byId('marioCatalogForm').addEventListener('submit', loadCatalog);
   account.addEventListener('change', draw);
   search.addEventListener('input', () => { limit = pageSize; drawCatalog(); });
+  selectAll.addEventListener('change', () => {
+    if (selectAll.checked) {
+      const chosen = new Set(channels.map(keyOf));
+      const additions = matches.filter(item => !chosen.has(item.stream_id));
+      if (channels.length + additions.length > selectionLimit) {
+        status.textContent = 'A lista aceita até 200 canais. Refine a busca ou remova alguns canais.';
+        drawSelectAll();
+        return;
+      }
+      channels.push(...additions.map(({ type, stream_id, name }) => ({ type, stream_id, name })));
+    } else {
+      const matchingIds = new Set(matches.map(item => item.stream_id));
+      channels = channels.filter(item => !matchingIds.has(item.stream_id));
+    }
+    draw();
+  });
   more.addEventListener('click', () => { limit += pageSize; drawCatalog(); });
   prime.addEventListener('click', () => {
     channels.push({ type: 'prime_video', name: 'Prime Video' });
