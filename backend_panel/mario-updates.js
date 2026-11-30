@@ -16,11 +16,25 @@ module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiK
   const eligible = `
     FROM mario_client_lineups ml JOIN app_requests ar ON ar.client_code = ml.source_code
     WHERE ar.status = 'ok' AND ar.device_model LIKE 'MarioTV - %'`;
+  // Versions 1.0.009 and 1.0.010 request the Mario release without a box code.
+  // Offer it once their registered boxes have a lineup, so upgrading preserves access to channels.
+  const legacyLineups = () => db.get(`
+    SELECT COUNT(*) AS devices, COUNT(ml.source_code) AS configured
+    FROM app_requests ar LEFT JOIN mario_client_lineups ml ON ml.source_code = ar.client_code
+    WHERE ar.status = 'ok' AND ar.device_model LIKE 'MarioTV - %'
+      AND ar.apk_version IN ('1.0.009', '1.0.010')`);
   const releaseState = async () => {
     const release = await read();
-    const waiting_for_lineup = release?.version_code >= LINEUP_REQUIRED_FROM &&
-      !await db.get('SELECT 1 ' + eligible + ' LIMIT 1');
-    return { release, waiting_for_lineup };
+    if (!release || release.version_code < LINEUP_REQUIRED_FROM) return { release, waiting_for_lineup: false };
+    const [firstLineup, legacy] = await Promise.all([
+      db.get('SELECT 1 ' + eligible + ' LIMIT 1'),
+      legacyLineups()
+    ]);
+    return {
+      release,
+      waiting_for_lineup: !firstLineup,
+      waiting_for_legacy_lineup: legacy.configured < legacy.devices
+    };
   };
   const save = (code, name, url, hash) => db.run(
     `INSERT INTO mario_update (id, version_code, version_name, apk_url, sha256)
@@ -45,8 +59,13 @@ module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiK
     const release = await read();
     if (release?.version_code >= LINEUP_REQUIRED_FROM) {
       const code = String(req.query.client_code ?? '').trim().toUpperCase();
-      if (!code || !await db.get('SELECT 1 ' + eligible + ' AND ml.source_code = ?', [code])) {
-        return res.json({ release: null });
+      if (code) {
+        if (!await db.get('SELECT 1 ' + eligible + ' AND ml.source_code = ?', [code])) {
+          return res.json({ release: null });
+        }
+      } else {
+        const legacy = await legacyLineups();
+        if (!legacy.devices || legacy.configured < legacy.devices) return res.json({ release: null });
       }
     }
     res.json({ release });
