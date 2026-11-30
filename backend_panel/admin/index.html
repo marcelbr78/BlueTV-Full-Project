@@ -923,11 +923,9 @@ async function manageMarioRelease(method = 'GET', release) {
     }
     marioDownloadRelease.hidden = !data.release;
     marioReleaseStatus.textContent = data.release
-      ? data.waiting_for_lineup
-        ? 'Versão ' + data.release.version_name + ' pronta. Escolha a conta e publique a lista de canais.'
-        : data.release.version_code === 11
-          ? 'Versão 1.0.011 pronta para baixar e instalar na box escolhida.'
-          : 'Versão publicada: ' + data.release.version_name
+      ? data.waiting_for_lineup || data.waiting_for_legacy_lineup
+        ? 'Versão ' + data.release.version_name + ' pronta. Publique os canais da box para liberar o aviso de atualização no Mario TV.'
+        : 'Versão publicada: ' + data.release.version_name
       : 'Nenhuma atualização publicada.';
   } catch (error) {
     marioReleaseStatus.textContent = error.message;
