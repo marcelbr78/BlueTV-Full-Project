@@ -385,7 +385,7 @@
     <div class="page-header"><h2>Atualizações Mario TV</h2></div>
     <div class="box" style="padding:16px;margin-bottom:16px">
       <h3>Canais do Mario TV</h3>
-      <p>Escolha a conta da box, adicione os canais e publique na ordem em que devem aparecer na TV.</p>
+      <p>Escolha a conta que vai receber a lista. Adicione os canais e publique na ordem em que devem aparecer na TV.</p>
       <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:12px">
         <div>
           <form id="marioCatalogForm" style="display:grid;gap:8px">
@@ -425,6 +425,7 @@
         </div>
       </form>
       <p id="marioReleaseStatus" role="status"></p>
+      <a id="marioDownloadRelease" href="/admin/mario/apk/latest" hidden>Baixar o APK do Mario TV</a>
     </div>
   </div>
 
@@ -898,6 +899,7 @@ function openDnsSettings() {
 const marioReleaseForm = document.getElementById('marioReleaseForm');
 const marioUnpublish = document.getElementById('marioUnpublish');
 const marioReleaseStatus = document.getElementById('marioReleaseStatus');
+const marioDownloadRelease = document.getElementById('marioDownloadRelease');
 
 async function manageMarioRelease(method = 'GET', release) {
   const publish = marioReleaseForm.querySelector('[type="submit"]');
@@ -915,10 +917,13 @@ async function manageMarioRelease(method = 'GET', release) {
       document.getElementById('marioApkUrl').value = data.release.apk_url;
       document.getElementById('marioApkHash').value = data.release.sha256;
     }
+    marioDownloadRelease.hidden = !data.release;
     marioReleaseStatus.textContent = data.release
       ? data.waiting_for_lineup
-        ? 'Versão ' + data.release.version_name + ' pronta. Publique a lista de canais para liberar a atualização na box.'
-        : 'Versão publicada: ' + data.release.version_name
+        ? 'Versão ' + data.release.version_name + ' pronta. Escolha a conta e publique a lista de canais.'
+        : data.release.version_code === 11
+          ? 'Versão 1.0.011 pronta para baixar e instalar na box escolhida.'
+          : 'Versão publicada: ' + data.release.version_name
       : 'Nenhuma atualização publicada.';
   } catch (error) {
     marioReleaseStatus.textContent = error.message;

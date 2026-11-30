@@ -13,10 +13,11 @@ const validVersion = (code, name) => Number.isSafeInteger(code) && code >= 10 &&
 
 module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiKey) {
   const read = () => db.get('SELECT version_code, version_name, apk_url, sha256 FROM mario_update WHERE id = 1');
+  const readTarget = () => db.get('SELECT source_code FROM mario_lineup WHERE id = 1');
   const releaseState = async () => {
     const release = await read();
     const waiting_for_lineup = release?.version_code >= LINEUP_REQUIRED_FROM &&
-      !await db.get('SELECT id FROM mario_lineup WHERE id = 1');
+      !(await readTarget())?.source_code;
     return { release, waiting_for_lineup };
   };
   const save = (code, name, url, hash) => db.run(
@@ -39,18 +40,28 @@ module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiK
   };
 
   app.get('/app/mario/update', requireApiKey, (req, res) => respond(req, res, async () => {
-    const { release, waiting_for_lineup } = await releaseState();
-    res.json({ release: waiting_for_lineup ? null : release });
+    const release = await read();
+    if (release?.version_code >= LINEUP_REQUIRED_FROM) {
+      const code = String(req.query.client_code ?? '').trim().toUpperCase();
+      if (!code || code !== (await readTarget())?.source_code) return res.json({ release: null });
+    }
+    res.json({ release });
   }));
 
   app.get('/admin/mario/update', requireAuth, (req, res) => respond(req, res, async () => {
     res.json(await releaseState());
   }));
 
+  app.get('/admin/mario/apk/latest', requireAuth, (req, res) => respond(req, res, async () => {
+    const release = await read();
+    if (!release) return res.sendStatus(404);
+    res.redirect(release.apk_url);
+  }));
+
   app.get('/app/mario/apk/:fileId', (req, res) => respond(req, res, async () => {
     const fileId = req.params.fileId;
     if (!FILE_ID.test(fileId)) return res.sendStatus(404);
-    const { release } = await releaseState();
+    const release = await read();
     if (!release?.apk_url.endsWith('/app/mario/apk/' + fileId)) return res.sendStatus(404);
     const details = await db.get(
       'SELECT count(*) AS chunks, sum(length(data)) AS bytes FROM mario_update_chunks WHERE file_id = ?', [fileId]

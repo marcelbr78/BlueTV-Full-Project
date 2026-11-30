@@ -105,8 +105,8 @@
     });
     prime.disabled = pendingPublish || channels.some(item => item.type === 'prime_video') || channels.length >= 200;
     publish.disabled = pendingPublish || pendingCatalog;
-    account.disabled = pendingPublish || pendingCatalog || !account.options.length;
-    load.disabled = account.disabled;
+    account.disabled = pendingPublish || pendingCatalog || account.options.length <= 1;
+    load.disabled = account.disabled || !account.value;
   }
 
   function draw() {
@@ -145,6 +145,7 @@
   }
 
   byId('marioCatalogForm').addEventListener('submit', loadCatalog);
+  account.addEventListener('change', () => { load.disabled = !account.value; });
   search.addEventListener('input', () => { limit = pageSize; drawCatalog(); });
   more.addEventListener('click', () => { limit += pageSize; drawCatalog(); });
   prime.addEventListener('click', () => {
@@ -152,6 +153,11 @@
     drawSelection();
   });
   publish.addEventListener('click', async () => {
+    const target = channels.some(item => item.type === 'stream') ? source : account.value;
+    if (!target || account.value !== target) {
+      status.textContent = 'Escolha a conta da box e carregue o catálogo dela antes de publicar.';
+      return;
+    }
     if (!channels.length && !confirm('Publicar a lista vazia? A box ficará sem canais.')) return;
     pendingPublish = true;
     draw();
@@ -160,9 +166,10 @@
       const data = await get('', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source_code: source, revision: lineup?.revision || 0, channels })
+        body: JSON.stringify({ source_code: target, revision: lineup?.revision || 0, channels })
       });
       lineup = data.lineup;
+      source = lineup.source_code;
       status.textContent = lineup.channels.length + ' canais publicados.';
       if (typeof manageMarioRelease === 'function') manageMarioRelease();
     } catch (error) {
@@ -183,17 +190,23 @@
       source = lineup?.source_code || '';
       channels = [...(lineup?.channels || [])];
       const accounts = provider.accounts;
-      account.replaceChildren(...accounts.map(item => {
+      const prompt = new Option('Selecione a conta da box', '');
+      account.replaceChildren(prompt, ...accounts.map(item => {
         const name = item.customer_name ? item.customer_name + ' · ' : '';
         return new Option((item.mario ? 'Mario TV · ' : '') + name + item.client_code, item.client_code);
       }));
-      if (accounts.some(item => item.client_code === source)) account.value = source;
+      const marioAccounts = accounts.filter(item => item.mario);
+      if (accounts.some(item => item.client_code === source)) {
+        account.value = source;
+      } else if (!source && accounts.length === 1) {
+        account.value = accounts[0].client_code;
+      } else if (!source && marioAccounts.length === 1) {
+        account.value = marioAccounts[0].client_code;
+      }
       status.textContent = lineup ? channels.length + ' canais publicados.' : 'Nenhuma lista publicada.';
       if (!accounts.length) catalogStatus.textContent = 'O painel não encontrou uma box com conta ativa.';
       draw();
-      if (account.value && (account.value === source || (!source && (accounts[0]?.mario || accounts.length === 1)))) {
-        loadCatalog();
-      }
+      if (account.value) loadCatalog();
     } catch (error) {
       status.textContent = error.message + ' Abra a aba novamente para tentar.';
     } finally {

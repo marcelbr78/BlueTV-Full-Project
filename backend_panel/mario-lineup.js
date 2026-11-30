@@ -49,8 +49,10 @@ module.exports = function registerMarioLineup(app, db, requireAuth, requireApiKe
   };
 
   app.get('/app/mario/lineup', requireApiKey, route('consultar lista', async (req, res) => {
-    const lineup = await read();
-    res.json({ lineup: lineup ? { channels: lineup.channels, revision: lineup.revision } : null });
+    const code = String(req.query.client_code ?? '').trim().toUpperCase();
+    if (!CLIENT_CODE.test(code)) return res.json({ lineup: null });
+    const row = await db.get('SELECT channels, revision FROM mario_lineup WHERE id = 1 AND source_code = ?', [code]);
+    res.json({ lineup: row ? { channels: JSON.parse(row.channels), revision: row.revision } : null });
   }));
 
   app.get('/admin/mario/lineup', requireAuth, route('consultar painel', async (req, res) => {
@@ -80,10 +82,10 @@ module.exports = function registerMarioLineup(app, db, requireAuth, requireApiKe
     const code = typeof source === 'string' ? source.trim().toUpperCase() : '';
     const channels = validateChannels(req.body?.channels);
     if (!channels || !Number.isSafeInteger(revision) || revision < 0 ||
-        (code && !CLIENT_CODE.test(code)) || (!code && channels.some(item => item.type === 'stream'))) {
+        !CLIENT_CODE.test(code)) {
       return res.status(400).json({ error: 'Confira a conta e a lista de canais antes de publicar.' });
     }
-    if (code && !await accountFor(code)) {
+    if (!await accountFor(code)) {
       return res.status(404).json({ error: 'Essa conta está sem acesso ativo ao provedor.' });
     }
 
@@ -92,7 +94,7 @@ module.exports = function registerMarioLineup(app, db, requireAuth, requireApiKe
       VALUES (1, ?, ?, 1, ?)
       ON CONFLICT (id) DO UPDATE SET source_code = excluded.source_code, channels = excluded.channels,
         revision = mario_lineup.revision + 1, updated_at = excluded.updated_at
-      WHERE mario_lineup.revision = ?`, [code || null, JSON.stringify(channels), Date.now(), revision]);
+      WHERE mario_lineup.revision = ?`, [code, JSON.stringify(channels), Date.now(), revision]);
     if (!result.rowsAffected) {
       return res.status(409).json({ error: 'A lista publicada mudou. Recarregue a aba antes de publicar de novo.' });
     }
