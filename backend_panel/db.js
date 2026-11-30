@@ -36,6 +36,13 @@ async function initDb() {
     updated_at INTEGER NOT NULL
   )`);
 
+  await run(`CREATE TABLE IF NOT EXISTS mario_client_lineups (
+    source_code TEXT PRIMARY KEY NOT NULL,
+    channels TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`);
+
   await run(`CREATE TABLE IF NOT EXISTS mario_update_chunks (
     file_id TEXT NOT NULL,
     chunk_index INTEGER NOT NULL,
@@ -163,6 +170,12 @@ async function initDb() {
     status TEXT,
     m3u TEXT
   )`);
+
+  await run(`INSERT OR IGNORE INTO mario_client_lineups (source_code, channels, revision, updated_at)
+    SELECT source_code, channels, revision, updated_at FROM mario_lineup
+    WHERE source_code IN (
+      SELECT client_code FROM app_requests WHERE device_model LIKE 'MarioTV - %'
+    )`);
 
   // Tabela de eventos do cliente (populada futuramente pelo APK)
   await run(`CREATE TABLE IF NOT EXISTS client_events (
