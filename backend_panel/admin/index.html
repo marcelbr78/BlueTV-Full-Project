@@ -303,7 +303,7 @@
   <div class="nav-item" id="navDnsSettings" onclick="nav('dnsSettings',this)">🌐 DNS salvos</div>
   <div class="nav-item" onclick="nav('config',this)">⚙️ API & Config</div>
 
-  <div class="nav-item" onclick="nav('marioUpdates',this)">Atualizações Mario TV</div>
+  <div class="nav-item" id="navMarioUpdates" onclick="nav('marioUpdates',this)">Atualizações Mario TV</div>
   <div class="nav-item" onclick="nav('blueTvUpdates',this)">Atualizações BlueTV</div>
 
   <div class="nav-item" onclick="nav('sportsSettings',this)">Jogos e Canais</div>
@@ -383,6 +383,31 @@
 
   <div id="marioUpdates" class="section">
     <div class="page-header"><h2>Atualizações Mario TV</h2></div>
+    <div class="box" style="padding:16px;margin-bottom:16px">
+      <h3>Canais do Mario TV</h3>
+      <p>Escolha a conta da box, adicione os canais e publique na ordem em que devem aparecer na TV.</p>
+      <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:12px">
+        <div>
+          <form id="marioCatalogForm" style="display:grid;gap:8px">
+            <label for="marioCatalogAccount">Conta da box</label>
+            <select class="filter-input" id="marioCatalogAccount" required disabled></select>
+            <button class="btn" type="submit" id="marioLoadCatalog" disabled>Carregar canais</button>
+          </form>
+          <p id="marioCatalogStatus" role="status"></p>
+          <label for="marioCatalogSearch">Buscar no catálogo</label>
+          <input class="filter-input" style="width:100%" type="search" id="marioCatalogSearch" placeholder="Premiere, SporTV, Prime Video…" disabled>
+          <div id="marioCatalogResults" style="max-height:280px;overflow:auto"></div>
+          <button class="btn" type="button" id="marioCatalogMore" hidden>Mostrar mais</button>
+          <button class="btn" type="button" id="marioPrimeShortcut" disabled>Adicionar atalho do Prime Video</button>
+        </div>
+        <div>
+          <h4>Canais na TV</h4>
+          <ol id="marioLineupSelection" style="padding-left:24px;max-height:390px;overflow:auto"></ol>
+          <button class="btn btn-primary" type="button" id="marioPublishLineup" disabled>Publicar canais</button>
+          <p id="marioLineupStatus" role="status"></p>
+        </div>
+      </div>
+    </div>
     <div class="box" style="padding:16px">
       <p>Publique um APK hospedado em um link HTTPS direto. As boxes compatíveis oferecem a atualização ao abrir o app.</p>
       <form id="marioReleaseForm" style="display:grid;gap:12px;max-width:640px">
@@ -855,7 +880,10 @@ function nav(id, el) {
   if (id === 'messages') loadMessages();
   if (id === 'sportsSettings') openSportsSettings();
   if (id === 'xtream')   loadXtream();
-  if (id === 'marioUpdates') manageMarioRelease();
+  if (id === 'marioUpdates') {
+    manageMarioRelease();
+    window.openMarioLineup?.();
+  }
   if (id === 'blueTvUpdates') loadBlueTvReleases();
   if (id === 'dnsSettings') loadDnsPresets();
   window.evolutionPanel?.navigate(id);
@@ -888,7 +916,9 @@ async function manageMarioRelease(method = 'GET', release) {
       document.getElementById('marioApkHash').value = data.release.sha256;
     }
     marioReleaseStatus.textContent = data.release
-      ? 'Versão publicada: ' + data.release.version_name
+      ? data.waiting_for_lineup
+        ? 'Versão ' + data.release.version_name + ' pronta. Publique a lista de canais para liberar a atualização na box.'
+        : 'Versão publicada: ' + data.release.version_name
       : 'Nenhuma atualização publicada.';
   } catch (error) {
     marioReleaseStatus.textContent = error.message;
@@ -1911,6 +1941,9 @@ if (initialSection === 'evolution') {
 if (initialSection === 'dnsSettings') {
   nav('dnsSettings', document.getElementById('navDnsSettings'));
 }
+if (initialSection === 'marioUpdates') {
+  nav('marioUpdates', document.getElementById('navMarioUpdates'));
+}
 
 // Auto-refresh a cada 30s
 setInterval(() => {
@@ -1919,5 +1952,6 @@ setInterval(() => {
 }, 30000);
 </script>
 <script src="/admin/sports-settings.js?v=11"></script>
+<script src="/admin/mario-lineup.js?v=1"></script>
 </body>
 </html>

@@ -169,6 +169,7 @@ async function requireAuth(req, res, next) {
 app.use("/admin", express.static(path.join(__dirname, "admin")));
 require('./evolution-admin')(app, requireAuth);
 require('./mario-updates')(app, db, requireAuth, requireApiKey);
+require('./mario-lineup')(app, db, requireAuth, requireApiKey);
 require('./bluetv-updates')(app, db, requireAuth, requireApiKey);
 
 // =====================

@@ -1,7 +1,15 @@
 const { URL } = require('node:url');
 
+const LINEUP_REQUIRED_FROM = 11;
+
 module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiKey) {
   const read = () => db.get('SELECT version_code, version_name, apk_url, sha256 FROM mario_update WHERE id = 1');
+  const releaseState = async () => {
+    const release = await read();
+    const waiting_for_lineup = release?.version_code >= LINEUP_REQUIRED_FROM &&
+      !await db.get('SELECT id FROM mario_lineup WHERE id = 1');
+    return { release, waiting_for_lineup };
+  };
 
   const respond = async (req, res, action) => {
     res.set('Cache-Control', 'no-store');
@@ -14,11 +22,12 @@ module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiK
   };
 
   app.get('/app/mario/update', requireApiKey, (req, res) => respond(req, res, async () => {
-    res.json({ release: await read() });
+    const { release, waiting_for_lineup } = await releaseState();
+    res.json({ release: waiting_for_lineup ? null : release });
   }));
 
   app.get('/admin/mario/update', requireAuth, (req, res) => respond(req, res, async () => {
-    res.json({ release: await read() });
+    res.json(await releaseState());
   }));
 
   app.post('/admin/mario/update', requireAuth, (req, res) => respond(req, res, async () => {
@@ -44,7 +53,7 @@ module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiK
     if (result.rowsAffected === 0) {
       return res.status(409).json({ error: 'Já existe uma versão publicada com código superior.' });
     }
-    res.json({ release: await read() });
+    res.json(await releaseState());
   }));
 
   app.delete('/admin/mario/update', requireAuth, (req, res) => respond(req, res, async () => {
