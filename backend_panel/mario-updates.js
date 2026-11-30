@@ -13,11 +13,13 @@ const validVersion = (code, name) => Number.isSafeInteger(code) && code >= 10 &&
 
 module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiKey) {
   const read = () => db.get('SELECT version_code, version_name, apk_url, sha256 FROM mario_update WHERE id = 1');
-  const readTarget = () => db.get('SELECT source_code FROM mario_lineup WHERE id = 1');
+  const eligible = `
+    FROM mario_client_lineups ml JOIN app_requests ar ON ar.client_code = ml.source_code
+    WHERE ar.status = 'ok' AND ar.device_model LIKE 'MarioTV - %'`;
   const releaseState = async () => {
     const release = await read();
     const waiting_for_lineup = release?.version_code >= LINEUP_REQUIRED_FROM &&
-      !(await readTarget())?.source_code;
+      !await db.get('SELECT 1 ' + eligible + ' LIMIT 1');
     return { release, waiting_for_lineup };
   };
   const save = (code, name, url, hash) => db.run(
@@ -43,7 +45,9 @@ module.exports = function registerMarioUpdates(app, db, requireAuth, requireApiK
     const release = await read();
     if (release?.version_code >= LINEUP_REQUIRED_FROM) {
       const code = String(req.query.client_code ?? '').trim().toUpperCase();
-      if (!code || code !== (await readTarget())?.source_code) return res.json({ release: null });
+      if (!code || !await db.get('SELECT 1 ' + eligible + ' AND ml.source_code = ?', [code])) {
+        return res.json({ release: null });
+      }
     }
     res.json({ release });
   }));

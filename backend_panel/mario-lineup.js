@@ -28,13 +28,18 @@ function validateChannels(items) {
 module.exports = function registerMarioLineup(app, db, requireAuth, requireApiKey) {
   const configuredAccounts = `
     FROM app_requests ar JOIN xtream_credentials xc ON xc.id = ar.xtream_id
-    WHERE ar.status = 'ok' AND xc.host <> '' AND xc.username <> '' AND xc.password <> ''`;
+    WHERE ar.status = 'ok' AND ar.device_model LIKE 'MarioTV - %'
+      AND xc.host <> '' AND xc.username <> '' AND xc.password <> ''`;
   const accountFor = code => db.get(
     `SELECT xc.host, xc.username, xc.password ${configuredAccounts} AND ar.client_code = ?`, [code]
   );
 
-  const read = async () => {
-    const row = await db.get('SELECT source_code, channels, revision, updated_at FROM mario_lineup WHERE id = 1');
+  const read = async code => {
+    const row = await db.get(`
+      SELECT ml.source_code, ml.channels, ml.revision, ml.updated_at
+      FROM mario_client_lineups ml
+      JOIN app_requests ar ON ar.client_code = ml.source_code
+      WHERE ml.source_code = ? AND ar.status = 'ok' AND ar.device_model LIKE 'MarioTV - %'`, [code]);
     return row ? { ...row, channels: JSON.parse(row.channels) } : null;
   };
 
@@ -51,19 +56,20 @@ module.exports = function registerMarioLineup(app, db, requireAuth, requireApiKe
   app.get('/app/mario/lineup', requireApiKey, route('consultar lista', async (req, res) => {
     const code = String(req.query.client_code ?? '').trim().toUpperCase();
     if (!CLIENT_CODE.test(code)) return res.json({ lineup: null });
-    const row = await db.get('SELECT channels, revision FROM mario_lineup WHERE id = 1 AND source_code = ?', [code]);
-    res.json({ lineup: row ? { channels: JSON.parse(row.channels), revision: row.revision } : null });
+    const lineup = await read(code);
+    res.json({ lineup: lineup ? { channels: lineup.channels, revision: lineup.revision } : null });
   }));
 
   app.get('/admin/mario/lineup', requireAuth, route('consultar painel', async (req, res) => {
-    res.json({ lineup: await read() });
+    const code = String(req.query.client_code ?? '').trim().toUpperCase();
+    res.json({ lineup: CLIENT_CODE.test(code) ? await read(code) : null });
   }));
 
   app.get('/admin/mario/lineup/accounts', requireAuth, route('listar contas', async (req, res) => {
     const accounts = await db.all(`
-      SELECT ar.client_code, ar.customer_name, COALESCE(ar.device_model LIKE 'MarioTV%', 0) AS mario
+      SELECT ar.client_code, ar.customer_name, 1 AS mario
       ${configuredAccounts}
-      ORDER BY mario DESC, ar.last_seen DESC NULLS LAST, ar.updated_at DESC`);
+      ORDER BY ar.last_seen DESC NULLS LAST, ar.updated_at DESC`);
     res.json({ accounts });
   }));
 
@@ -86,18 +92,18 @@ module.exports = function registerMarioLineup(app, db, requireAuth, requireApiKe
       return res.status(400).json({ error: 'Confira a conta e a lista de canais antes de publicar.' });
     }
     if (!await accountFor(code)) {
-      return res.status(404).json({ error: 'Essa conta está sem acesso ativo ao provedor.' });
+      return res.status(404).json({ error: 'Selecione um cadastro ativo do Mario TV.' });
     }
 
     const result = await db.run(`
-      INSERT INTO mario_lineup (id, source_code, channels, revision, updated_at)
-      VALUES (1, ?, ?, 1, ?)
-      ON CONFLICT (id) DO UPDATE SET source_code = excluded.source_code, channels = excluded.channels,
-        revision = mario_lineup.revision + 1, updated_at = excluded.updated_at
-      WHERE mario_lineup.revision = ?`, [code, JSON.stringify(channels), Date.now(), revision]);
+      INSERT INTO mario_client_lineups (source_code, channels, revision, updated_at)
+      VALUES (?, ?, 1, ?)
+      ON CONFLICT (source_code) DO UPDATE SET channels = excluded.channels,
+        revision = mario_client_lineups.revision + 1, updated_at = excluded.updated_at
+      WHERE mario_client_lineups.revision = ?`, [code, JSON.stringify(channels), Date.now(), revision]);
     if (!result.rowsAffected) {
       return res.status(409).json({ error: 'A lista publicada mudou. Recarregue a aba antes de publicar de novo.' });
     }
-    res.json({ lineup: await read() });
+    res.json({ lineup: await read(code) });
   }));
 };
