@@ -201,9 +201,10 @@ function switchTab(tab) {
   document.getElementById('tab-'+tab).classList.add('active');
 }
 
-function toggleMsg(id) {
-  const el = document.getElementById('raw-'+id);
-  if (el) el.style.display = el.style.display==='none'?'block':'none';
+function htmlText(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
 }
 
 function copyM3u(url) {
@@ -233,12 +234,14 @@ async function apiFetch(url) {
 
 async function loadClients() {
   const data = await apiFetch('/api/debug/clients');
-  if (!data) return;
+  if (!Array.isArray(data)) return;
 
-  const pending = (data || []).filter(r => r.status === 'pending').length;
-  const ok = (data || []).filter(r => r.status === 'ok').length;
+  const now = Date.now();
+  const pending = data.filter(r => r.status === 'pending').length;
+  const ok = data.filter(r => r.status === 'ok').length;
+  const online = data.filter(r => r.is_online === 1 && r.last_seen && (now - r.last_seen) < 120000).length;
   document.getElementById('s-pending').textContent = pending;
-  document.getElementById('s-ok').textContent = ok + (data.filter(r => r.is_online === 1 && r.last_seen && (Date.now() - r.last_seen) < 120000).length > 0 ? ' 🟢' : '');
+  document.getElementById('s-ok').textContent = ok + (online > 0 ? ' (' + online + ' 🟢)' : '');
 
   const tbody = document.getElementById('tbody-clients');
   tbody.innerHTML = '';
@@ -247,12 +250,6 @@ async function loadClients() {
     return; 
   }
   document.getElementById('empty-clients').style.display = 'none';
-
-  // Actualizar contador de online no stat card
-  const okCard = document.getElementById('s-ok');
-  if (okCard) okCard.textContent = ok + (online > 0 ? ' ('+online+' 🟢)' : '');
-
-  const now = Date.now();
 
   data.forEach(r => {
     // Estado online/offline (considera offline se last_seen > 2 minutos)
@@ -275,32 +272,32 @@ async function loadClients() {
 
     // Canal actual
     const channelText = r.current_channel
-      ? '<span style="color:#f59e0b;font-size:0.78rem">▶ ' + r.current_channel.substring(0,30) + '</span>'
+      ? '<span style="color:#f59e0b;font-size:0.78rem">▶ ' + htmlText(String(r.current_channel).substring(0,30)) + '</span>'
       : '<span style="color:#334;font-size:0.75rem">—</span>';
 
-    tbody.innerHTML += `<tr>
-      <td><span class="client-id">${r.client_code || '—'}</span></td>
-      <td><span class="phone">${r.whatsapp_number || '—'}</span></td>
+    tbody.insertAdjacentHTML('beforeend', `<tr>
+      <td><span class="client-id">${htmlText(r.client_code || '—')}</span></td>
+      <td><span class="phone">${htmlText(r.whatsapp_number || '—')}</span></td>
       <td>
         ${badge}
         <div style="margin-top:4px">${onlineBadge}</div>
       </td>
-      <td><span class="host">${r.host || '—'}</span></td>
-      <td><span class="cred">${r.username || '—'}</span></td>
-      <td><span style="color:#f59e0b;font-size:0.8rem">${r.validade || '—'}</span></td>
+      <td><span class="host">${htmlText(r.host || '—')}</span></td>
+      <td><span class="cred">${htmlText(r.username || '—')}</span></td>
+      <td><span style="color:#f59e0b;font-size:0.8rem">${htmlText(r.validade || '—')}</span></td>
       <td>
-        <div style="font-size:0.78rem;color:#7799bb">${r.device_model || '—'}</div>
-        <div style="font-size:0.72rem;color:#445566">v${r.apk_version || '—'}</div>
+        <div style="font-size:0.78rem;color:#7799bb">${htmlText(r.device_model || '—')}</div>
+        <div style="font-size:0.72rem;color:#445566">v${htmlText(r.apk_version || '—')}</div>
       </td>
       <td>${channelText}</td>
-      <td><div class="time">${lastSeenText}</div></td>
-    </tr>`;
+      <td><div class="time">${htmlText(lastSeenText)}</div></td>
+    </tr>`);
   });
 }
 
 async function loadXtream() {
   const data = await apiFetch('/api/debug/xtream');
-  if (!data) return;
+  if (!Array.isArray(data)) return;
   document.getElementById('s-xtream').textContent = data.length;
 
   const tbody = document.getElementById('tbody-xtream');
@@ -309,22 +306,23 @@ async function loadXtream() {
   document.getElementById('empty-xtream').style.display='none';
 
   data.forEach(x => {
-    tbody.innerHTML += `<tr>
-      <td><span class="client-id">${x.client_id||'—'}</span></td>
-      <td><span class="phone">${x.whatsapp_number||'—'}</span></td>
-      <td><span class="host">${x.host||'—'}</span></td>
-      <td><span class="cred">${x.username||'—'}</span></td>
-      <td><span class="cred">${x.password||'—'}</span></td>
-      <td><span style="color:#aabbcc;font-size:0.8rem">${x.plano||'—'}</span></td>
-      <td><span style="color:#f59e0b;font-size:0.8rem">${x.validade||'—'}</span></td>
-      <td>${x.m3u_url ? `<button class="m3u-copy" onclick="copyM3u('${x.m3u_url}')">📋 Copiar</button>` : '—'}</td>
-    </tr>`;
+    tbody.insertAdjacentHTML('beforeend', `<tr>
+      <td><span class="client-id">${htmlText(x.client_id || '—')}</span></td>
+      <td><span class="phone">${htmlText(x.whatsapp_number || '—')}</span></td>
+      <td><span class="host">${htmlText(x.host || '—')}</span></td>
+      <td><span class="cred">${htmlText(x.username || '—')}</span></td>
+      <td><span class="cred">${htmlText(x.password || '—')}</span></td>
+      <td><span style="color:#aabbcc;font-size:0.8rem">${htmlText(x.plano || '—')}</span></td>
+      <td><span style="color:#f59e0b;font-size:0.8rem">${htmlText(x.validade || '—')}</span></td>
+      <td>${x.m3u_url ? '<button type="button" class="m3u-copy">📋 Copiar</button>' : '—'}</td>
+    </tr>`);
+    tbody.lastElementChild.querySelector('.m3u-copy')?.addEventListener('click', () => copyM3u(x.m3u_url));
   });
 }
 
 async function loadMessages() {
   const data = await apiFetch('/api/debug/botbot');
-  if (!data) return;
+  if (!Array.isArray(data)) return;
   document.getElementById('s-total').textContent = data.length;
 
   const tbody = document.getElementById('tbody-messages');
@@ -333,7 +331,7 @@ async function loadMessages() {
   document.getElementById('empty-messages').style.display='none';
 
   data.forEach(m => {
-    const msg = m.message || '';
+    const msg = String(m.message || '');
     const clientMatch = msg.match(/BLUETV-([A-Z0-9]{5})/i);
     const clientId = clientMatch ? clientMatch[0].toUpperCase() : null;
     const isXtream = msg.includes('USUÁRIO') || msg.includes('Dns/Url') || msg.includes('m3u');
@@ -343,16 +341,21 @@ async function loadMessages() {
         ? '<span class="badge badge-ok">👤 Cliente</span>'
         : '<span class="badge badge-unknown">💬 Outro</span>';
 
-    tbody.innerHTML += `<tr>
-      <td><span class="phone">${m.phone||'—'}</span></td>
-      <td>${clientId ? `<span class="client-id">${clientId}</span>` : '<span style="color:#334">—</span>'}</td>
+    tbody.insertAdjacentHTML('beforeend', `<tr>
+      <td><span class="phone">${htmlText(m.phone || '—')}</span></td>
+      <td>${clientId ? `<span class="client-id">${htmlText(clientId)}</span>` : '<span style="color:#334">—</span>'}</td>
       <td>
-        <div class="msg-text" onclick="toggleMsg(${m.id})">${msg.substring(0,70)}...</div>
-        <div class="msg-full" id="raw-${m.id}">${msg}</div>
+        <div class="msg-text">${htmlText(msg.substring(0,70))}...</div>
+        <div class="msg-full" style="display:none">${htmlText(msg)}</div>
       </td>
       <td>${badge}</td>
-      <td><span class="time">${fmtDate(m.received_at)}</span></td>
-    </tr>`;
+      <td><span class="time">${htmlText(fmtDate(m.received_at))}</span></td>
+    </tr>`);
+    const row = tbody.lastElementChild;
+    const full = row.querySelector('.msg-full');
+    row.querySelector('.msg-text').addEventListener('click', () => {
+      full.style.display = full.style.display === 'none' ? 'block' : 'none';
+    });
   });
 }
 

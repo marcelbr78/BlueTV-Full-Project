@@ -1119,6 +1119,13 @@ function htmlText(value) {
   })[ch]);
 }
 
+function textElement(tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value ?? '';
+  if (className) element.className = className;
+  return element;
+}
+
 function isOnline(c) {
   return c.status !== 'inativo' && c.is_online !== 0 && c.last_seen && (Date.now() - c.last_seen) < 3 * 60 * 1000;
 }
@@ -1147,9 +1154,9 @@ async function loadDashStats() {
     const max = Math.max(...d.servers.map(s => s.total));
     bars.innerHTML = d.servers.map(s => `
       <div class="server-bar">
-        <span class="server-bar-label" title="${s.host}">${s.host}</span>
+        <span class="server-bar-label" title="${htmlText(s.host)}">${htmlText(s.host)}</span>
         <div class="bar-track"><div class="bar-fill" style="width:${Math.round(s.total/max*100)}%"></div></div>
-        <span class="server-bar-count">${s.total}</span>
+        <span class="server-bar-count">${htmlText(s.total)}</span>
       </div>
     `).join('');
   } catch(e) {}
@@ -1165,10 +1172,10 @@ function dnsSelectOptions(selectId, selectedHost = '') {
   const select = document.getElementById(selectId);
   let current = String(selectedHost || '').trim();
   current = dnsPresets.find(preset => preset.host.toLowerCase() === current.toLowerCase())?.host || current;
-  select.innerHTML = '<option value="">Escolha um DNS salvo</option>' +
-    dnsPresets.map(preset => `<option value="${htmlText(preset.host)}">${htmlText(preset.name)} — ${htmlText(preset.host)}</option>`).join('');
+  select.replaceChildren(new Option('Escolha um DNS salvo', ''), ...dnsPresets.map(preset =>
+    new Option(`${preset.name} — ${preset.host}`, preset.host)));
   if (current && !dnsPresets.some(preset => preset.host.toLowerCase() === current.toLowerCase())) {
-    select.insertAdjacentHTML('beforeend', `<option value="${htmlText(current)}">DNS atual (ainda não salvo) — ${htmlText(current)}</option>`);
+    select.append(new Option(`DNS atual (ainda não salvo) — ${current}`, current));
   }
   select.value = current;
 }
@@ -1197,15 +1204,15 @@ function refreshDnsSelects() {
     if (!select) return;
     const selected = id === 'credDns' ? select.value : '';
     const placeholder = id === 'bulkDnsPreset' ? 'Escolha o novo DNS salvo' : 'Escolha um DNS salvo';
-    select.innerHTML = `<option value="">${placeholder}</option>` +
-      dnsPresets.map(preset => `<option value="${id === 'bulkDnsPreset' ? preset.id : htmlText(preset.host)}">${htmlText(preset.name)} — ${htmlText(preset.host)}</option>`).join('');
+    select.replaceChildren(new Option(placeholder, ''), ...dnsPresets.map(preset =>
+      new Option(`${preset.name} — ${preset.host}`, id === 'bulkDnsPreset' ? preset.id : preset.host)));
     if (id === 'credDns' && selected) dnsSelectOptions(id, selected);
   });
   const filter = document.getElementById('fDns');
   if (filter) {
     const selected = filter.value;
-    filter.innerHTML = '<option value="">Todos os DNS</option>' +
-      dnsPresets.map(preset => `<option value="${htmlText(preset.host)}">${htmlText(preset.name)}</option>`).join('');
+    filter.replaceChildren(new Option('Todos os DNS', ''), ...dnsPresets.map(preset =>
+      new Option(preset.name, preset.host)));
     filter.value = selected;
   }
   updateBulkDnsUI();
@@ -1409,38 +1416,85 @@ function filterClients() {
     return;
   }
 
-  tbody.innerHTML = list.map(c => {
+  const rows = document.createDocumentFragment();
+  list.forEach(c => {
+    const row = document.createElement('tr');
+    row.className = 'data-row';
+    row.addEventListener('click', () => openDetail(c.client_code));
+    const cell = (value, className) => {
+      const td = textElement('td', value, className);
+      row.append(td);
+      return td;
+    };
     const on = isOnline(c);
-    const dot = `<span class="dot ${on?'on':'off'}"></span>`;
     const blocked = c.status === 'inativo';
-    const statusBadge = `<span class="badge ${c.status||'pending'}">${blocked ? 'Bloqueado' : (c.status || 'pending')}</span>`;
-    const code = /^BLUETV-[A-Z0-9]{5}$/.test(c.client_code || '') ? c.client_code : null;
-    const deviceActions = code ? `
-      <button class="btn-sm btn-edit" onclick="changeDevice('${blocked ? 'unblock' : 'block'}','${code}')">${blocked ? 'Desbloquear' : 'Bloquear'}</button>
-      <button class="btn-sm btn-edit" onclick="changeDevice('delete','${code}')">Excluir</button>` : '';
-    const host = c.host ? c.host.replace(/^https?:\/\//,'').split('/')[0].split(':')[0] : '—';
-    return `
-    <tr class="data-row" onclick="openDetail('${c.client_code}')">
-      <td onclick="event.stopPropagation()"><input type="checkbox" aria-label="Selecionar ${htmlText(c.client_code)}" ${c.xtream_id ? '' : 'disabled title="Cliente sem credenciais de servidor"'} ${selectedClientCodes.has(c.client_code) ? 'checked' : ''} onchange="toggleClientSelection('${htmlText(c.client_code)}',this.checked)"></td>
-      <td>${dot}</td>
-      <td class="mono">${c.client_code||'—'}</td>
-      <td>${htmlText(c.customer_name || '—')}</td>
-      <td>${whatsappUrl(c.whatsapp_number) ? `<a class="btn-sm btn-edit" href="${htmlText(whatsappUrl(c.whatsapp_number))}" onclick="event.stopPropagation()" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : '—'}</td>
-      <td>${statusBadge}</td>
-      <td style="font-size:11px;color:#888;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${c.host||''}">${host}</td>
-      <td>${c.username||'—'}</td>
-      <td>${c.validade||'—'}</td>
-      <td style="font-size:11px;color:${on?'#00c853':'#555'}">${ago(c.last_seen)}</td>
-      <td style="font-size:11px;color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${htmlText(on ? c.current_channel || '—' : '—')}</td>
-      <td onclick="event.stopPropagation()">
-        ${blocked ? '' : c.status==='ok'
-          ? `<button class="btn-sm btn-edit" onclick="abrirCred('editar','${c.client_code}','${c.host||''}','${c.username||''}','${c.password||''}','${c.validade||''}')">✏️</button>`
-          : `<button class="btn-sm btn-activate" onclick="abrirCred('ativar','${c.client_code}','${c.host||''}','${c.username||''}','${c.password||''}','${c.validade||''}')">✅</button>
-             <button class="btn-sm btn-edit" style="margin-left:4px" onclick="abrirCred('editar','${c.client_code}','${c.host||''}','${c.username||''}','${c.password||''}','${c.validade||''}')">✏️</button>`}
-        ${deviceActions}
-      </td>
-    </tr>`;
-  }).join('');
+    const status = c.status || 'pending';
+    const badgeClass = ['ok', 'active', 'pending', 'extracted', 'recebido_botbot', 'error', 'inativo']
+      .includes(status) ? status : '';
+
+    const selectCell = cell();
+    selectCell.addEventListener('click', event => event.stopPropagation());
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.setAttribute('aria-label', 'Selecionar ' + c.client_code);
+    checkbox.disabled = !c.xtream_id;
+    if (checkbox.disabled) checkbox.title = 'Cliente sem credenciais de servidor';
+    checkbox.checked = selectedClientCodes.has(c.client_code);
+    checkbox.addEventListener('change', () => toggleClientSelection(c.client_code, checkbox.checked));
+    selectCell.append(checkbox);
+
+    cell().append(textElement('span', '', on ? 'dot on' : 'dot off'));
+    cell(c.client_code || '—', 'mono');
+    cell(c.customer_name || '—');
+
+    const whatsapp = whatsappUrl(c.whatsapp_number);
+    const contact = cell(whatsapp ? '' : '—');
+    if (whatsapp) {
+      const link = textElement('a', 'WhatsApp', 'btn-sm btn-edit');
+      link.href = whatsapp;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.addEventListener('click', event => event.stopPropagation());
+      contact.append(link);
+    }
+
+    cell().append(textElement('span', blocked ? 'Bloqueado' : status, 'badge ' + badgeClass));
+    const host = c.host ? c.host.replace(/^https?:\/\//, '').split('/')[0].split(':')[0] : '—';
+    const hostCell = cell(host);
+    hostCell.title = c.host || '';
+    hostCell.style.cssText = 'font-size:11px;color:#888;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    cell(c.username || '—');
+    cell(c.validade || '—');
+    const presence = cell(ago(c.last_seen));
+    presence.style.fontSize = '11px';
+    presence.style.color = on ? '#00c853' : '#555';
+    const channel = cell(on ? c.current_channel || '—' : '—');
+    channel.style.cssText = 'font-size:11px;color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+
+    const actions = cell();
+    actions.addEventListener('click', event => event.stopPropagation());
+    const addAction = (label, className, action) => {
+      const button = textElement('button', label, 'btn-sm ' + className);
+      button.type = 'button';
+      button.addEventListener('click', action);
+      actions.append(button, document.createTextNode(' '));
+      return button;
+    };
+    const showCredentials = mode =>
+      abrirCred(mode, c.client_code, c.host || '', c.username || '', c.password || '', c.validade || '');
+    if (!blocked) {
+      if (status !== 'ok') addAction('✅', 'btn-activate', () => showCredentials('ativar'));
+      const edit = addAction('✏️', 'btn-edit', () => showCredentials('editar'));
+      if (status !== 'ok') edit.style.marginLeft = '4px';
+    }
+    if (/^BLUETV-[A-Z0-9]{5}$/.test(c.client_code || '')) {
+      addAction(blocked ? 'Desbloquear' : 'Bloquear', 'btn-edit',
+        () => changeDevice(blocked ? 'unblock' : 'block', c.client_code));
+      addAction('Excluir', 'btn-edit', () => changeDevice('delete', c.client_code));
+    }
+    rows.append(row);
+  });
+  tbody.replaceChildren(rows);
   updateBulkDnsUI();
 }
 
@@ -1937,27 +1991,29 @@ async function loadXtream() {
 
     const tbody = document.getElementById('xtreamTable');
     if (!data.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma credencial</td></tr>'; return; }
-    tbody.innerHTML = data.map(x => `
-      <tr>
-        <td>${x.id}</td>
-        <td>${x.whatsapp_number||'—'}</td>
-        <td style="font-size:11px;color:#888">${x.host||'—'}</td>
-        <td class="mono">${x.username||'—'}</td>
-        <td class="mono">${x.password||'—'}</td>
-        <td>${x.validade||'—'}</td>
-        <td style="font-size:11px;color:#666">${fmt(x.extracted_at)}</td>
-      </tr>`).join('');
-
-    // Recent for dashboard
-    const recent = document.getElementById('recentXtream');
-    recent.innerHTML = data.slice(0, 5).map(x => `
-      <tr>
-        <td>${x.whatsapp_number||'—'}</td>
-        <td style="font-size:11px;color:#888">${x.host||'—'}</td>
-        <td class="mono">${x.username||'—'}</td>
-        <td>${x.validade||'—'}</td>
-        <td style="font-size:11px;color:#666">${fmt(x.extracted_at)}</td>
-      </tr>`).join('');
+    const credentialRows = data.map(x => {
+      const row = document.createElement('tr');
+      const host = textElement('td', x.host || '—');
+      host.style.cssText = 'font-size:11px;color:#888';
+      const time = textElement('td', fmt(x.extracted_at));
+      time.style.cssText = 'font-size:11px;color:#666';
+      row.append(textElement('td', x.id), textElement('td', x.whatsapp_number || '—'), host,
+        textElement('td', x.username || '—', 'mono'), textElement('td', x.password || '—', 'mono'),
+        textElement('td', x.validade || '—'), time);
+      return row;
+    });
+    tbody.replaceChildren(...credentialRows);
+    const recentRows = data.slice(0, 5).map(x => {
+      const row = document.createElement('tr');
+      const host = textElement('td', x.host || '—');
+      host.style.cssText = 'font-size:11px;color:#888';
+      const time = textElement('td', fmt(x.extracted_at));
+      time.style.cssText = 'font-size:11px;color:#666';
+      row.append(textElement('td', x.whatsapp_number || '—'), host,
+        textElement('td', x.username || '—', 'mono'), textElement('td', x.validade || '—'), time);
+      return row;
+    });
+    document.getElementById('recentXtream').replaceChildren(...recentRows);
   } catch(e) {}
 }
 

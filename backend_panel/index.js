@@ -3,6 +3,7 @@ const path = require("path");
 const crypto = require("crypto");
 const db = require("./db");
 const config = require("./config");
+const errorLabel = require('./log-error');
 const { isXtreamResponse, parseXtreamMessage, extractM3uUrl,
         parseAtivarTesteCommand, parseClientIdFromMessage } = require('./parser');
 const { syncFootball, getCache, getCacheDate, _restoreCache } = require('./services/football');
@@ -48,7 +49,7 @@ dbReady
     setInterval(syncAndSave, 4 * 60 * 60 * 1000);
     setInterval(enrichCache, 20 * 60 * 1000);
   })
-  .catch(err => console.error('Erro ao inicializar DB:', err));
+  .catch(err => console.error('Erro ao inicializar DB:', errorLabel(err)));
 
 // Histórico administrativo é complementar: falha ao registrar nunca deve
 // interromper cadastro, ativação ou captura de credenciais.
@@ -60,7 +61,7 @@ async function logClientHistory(clientCode, category, event, summary, createdAt 
       [String(clientCode).trim().toUpperCase(), category, event, summary, createdAt]
     );
   } catch (error) {
-    console.warn('Não foi possível registrar histórico do cliente:', error.code || error.name);
+    console.warn('Não foi possível registrar histórico do cliente:', errorLabel(error));
   }
 }
 
@@ -74,7 +75,7 @@ async function syncAndSave() {
       [today, JSON.stringify(matches), Date.now()]
     );
   } catch (e) {
-    console.error('⚽ syncAndSave erro:', e.message);
+    console.error('⚽ syncAndSave erro:', errorLabel(e));
   }
 }
 
@@ -85,7 +86,7 @@ async function enrichCache() {
     _enrichedCache = enriched;
     console.log(`⚽ JOGOS DO DIA pronto: ${enriched.length} jogo(s) com canal resolvido`);
   } catch (e) {
-    console.error('⚽ enrichCache erro:', e.message);
+    console.error('⚽ enrichCache erro:', errorLabel(e));
   }
 }
 
@@ -156,7 +157,7 @@ async function requireAuth(req, res, next) {
     req.session = { user_id: sessionRow.user_id, token: sid };
     next();
   } catch (err) {
-    console.error('Erro no auth:', err);
+    console.error('Erro no auth:', errorLabel(err));
     return res.status(500).json({ success: false, error: 'Auth error' });
   }
 }
@@ -211,7 +212,7 @@ app.post("/api/login", async (req, res) => {
     res.setHeader("Set-Cookie", cookieParts.join("; "));
     return res.json({ success: true });
   } catch (err) {
-    console.error("Erro no login:", err);
+    console.error("Erro no login:", errorLabel(err));
     return res.status(500).json({ success: false });
   }
 });
@@ -247,7 +248,7 @@ app.post("/api/init", async (req, res) => {
 
     return res.json({ client_id: clientId, whatsapp_link });
   } catch (err) {
-    console.error("Erro ao criar client:", err);
+    console.error("Erro ao criar client:", errorLabel(err));
     return res.status(500).json({ success: false, error: "Erro ao criar client" });
   }
 });
@@ -288,7 +289,7 @@ app.get("/api/whatsapp-link", async (req, res) => {
 
     return res.json({ link });
   } catch (err) {
-    console.error("Erro ao buscar client:", err);
+    console.error("Erro ao buscar client:", errorLabel(err));
     return res.status(500).json({ error: "DB error" });
   }
 });
@@ -304,7 +305,7 @@ app.get("/api/whatsapp-link", async (req, res) => {
 
 app.post("/webhook/whatsapp", async (req, res) => {
   try {
-    console.log("botbot webhook called", { body: req.body });
+    console.log("Webhook WhatsApp recebido");
 
     let phone = req.body?.from || req.body?.phone || req.body?.sender || null;
     let message = req.body?.message || req.body?.text || req.body?.body || null;
@@ -324,14 +325,14 @@ app.post("/webhook/whatsapp", async (req, res) => {
         "INSERT INTO botbot_messages (phone, message, received_at) VALUES (?, ?, ?)",
         [phone, message, receivedAt]
       );
-      console.log("botbot_message salvo", { phone, receivedAt });
+      console.log("Mensagem do webhook WhatsApp registrada");
     }
 
     if (phone) {
       const clientRow = await db.get("SELECT * FROM clients WHERE whatsapp_number = ?", [phone]);
       if (clientRow) {
         await db.run("UPDATE clients SET status = ? WHERE id = ?", ["recebido_botbot", clientRow.id]);
-        console.log("Client status atualizado para recebido_botbot", { client_id: clientRow.client_id, phone });
+        console.log("Status do cliente atualizado pelo webhook WhatsApp");
       } else {
         const newClientId = crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString("hex");
         const now = Date.now();
@@ -339,12 +340,12 @@ app.post("/webhook/whatsapp", async (req, res) => {
           "INSERT INTO clients (client_id, criado_em, whatsapp_number, status) VALUES (?, ?, ?, ?)",
           [newClientId, now, phone, "recebido_botbot"]
         );
-        console.log("Novo client criado a partir do botbot", { client_id: newClientId, phone });
+        console.log("Cadastro criado pelo webhook WhatsApp");
       }
     }
     return res.json({ success: true });
   } catch (err) {
-    console.error("Erro processando webhook botbot:", err);
+    console.error("Erro processando webhook botbot:", errorLabel(err));
     return res.json({ success: true });
   }
 });
@@ -378,7 +379,7 @@ app.post("/api/clients/:client_id/activate", requireAuth, async (req, res) => {
     await db.run(sql, params);
     return res.json({ success: true });
   } catch (err) {
-    console.error("Erro ao ativar client:", err);
+    console.error("Erro ao ativar client:", errorLabel(err));
     return res.status(500).json({ success: false });
   }
 });
@@ -396,7 +397,7 @@ app.post("/api/logout", async (req, res) => {
     res.setHeader("Set-Cookie", "sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax");
     return res.json({ success: true });
   } catch (err) {
-    console.error("Erro ao fazer logout:", err);
+    console.error("Erro ao fazer logout:", errorLabel(err));
     return res.json({ success: false });
   }
 });
@@ -409,7 +410,7 @@ app.get("/api/numeros", requireAuth, async (req, res) => {
     const rows = await db.all("SELECT * FROM numeros", []);
     res.json(rows);
   } catch (err) {
-    console.error("Erro ao listar números:", err);
+    console.error("Erro ao listar números:", errorLabel(err));
     return res.json([]);
   }
 });
@@ -422,7 +423,7 @@ app.post("/api/adicionar", requireAuth, async (req, res) => {
     await db.run("INSERT INTO numeros (numero, status) VALUES (?, 'livre')", [numero]);
     return res.json({ success: true });
   } catch (err) {
-    console.error("Erro ao adicionar número:", err);
+    console.error("Erro ao adicionar número:", errorLabel(err));
     return res.status(500).json({ error: "Erro ao adicionar número" });
   }
 });
@@ -436,7 +437,7 @@ app.post("/api/liberar/:id", requireAuth, async (req, res) => {
     await db.run("UPDATE numeros SET status = 'livre' WHERE id = ?", [id]);
     res.json({ success: true });
   } catch (err) {
-    console.error("Erro ao liberar número:", err);
+    console.error("Erro ao liberar número:", errorLabel(err));
     return res.status(500).json({ success: false, error: "Erro no banco" });
   }
 });
@@ -450,7 +451,7 @@ app.delete("/api/deletar/:id", requireAuth, async (req, res) => {
     await db.run("DELETE FROM numeros WHERE id = ?", [id]);
     res.json({ success: true });
   } catch (err) {
-    console.error("Erro ao deletar número:", err);
+    console.error("Erro ao deletar número:", errorLabel(err));
     return res.status(500).json({ success: false, error: "Erro no banco" });
   }
 });
@@ -462,7 +463,7 @@ app.get("/api/debug/botbot", requireAuth, async (req, res) => {
     const rows = await db.all("SELECT id, phone, message, received_at FROM botbot_messages ORDER BY id DESC", []);
     res.json(rows);
   } catch (err) {
-    console.error("Erro ao buscar botbot_messages:", err);
+    console.error("Erro ao buscar botbot_messages:", errorLabel(err));
     return res.status(500).json({ error: "Erro ao buscar dados" });
   }
 });
@@ -483,7 +484,7 @@ app.get('/admin/whatsapp/conversations', requireAuth, async (req, res) => {
     `);
     res.json({ conversations });
   } catch (error) {
-    console.error('Erro ao listar conversas:', error.code || error.name);
+    console.error('Erro ao listar conversas:', errorLabel(error));
     res.status(500).json({ error: 'Não foi possível carregar as conversas.' });
   }
 });
@@ -500,7 +501,7 @@ app.get('/admin/whatsapp/conversations/:id', requireAuth, async (req, res) => {
     `, [thread.phone, before]);
     res.json({ messages: rows.slice(0, 50), has_more: rows.length > 50 });
   } catch (error) {
-    console.error('Erro ao carregar conversa:', error.code || error.name);
+    console.error('Erro ao carregar conversa:', errorLabel(error));
     res.status(500).json({ error: 'Não foi possível abrir a conversa.' });
   }
 });
@@ -517,7 +518,7 @@ app.delete('/admin/whatsapp/conversations/:id', requireAuth, async (req, res) =>
     if (!result.rowsAffected) return res.status(404).json({ error: 'Conversa não encontrada. Atualize a lista.' });
     res.json({ success: true });
   } catch (error) {
-    console.error('Erro ao excluir conversa:', error.code || error.name);
+    console.error('Erro ao excluir conversa:', errorLabel(error));
     res.status(500).json({ error: 'Não foi possível excluir o histórico.' });
   }
 });
@@ -540,7 +541,7 @@ app.get("/api/clients", requireAuth, async (req, res) => {
     `);
     res.json(Array.isArray(rows) ? rows : []);
   } catch (err) {
-    console.error("Erro ao buscar clients:", err);
+    console.error("Erro ao buscar clients:", errorLabel(err));
     return res.status(500).json({ error: "Erro ao buscar clients" });
   }
 });
@@ -603,7 +604,7 @@ app.post('/admin/clients/manual', requireAuth, async (req, res) => {
     if (String(err.message || '').toLowerCase().includes('unique')) {
       return res.status(409).json({ success: false, error: 'Este código já foi cadastrado.' });
     }
-    console.error('Erro no cadastro manual de cliente:', err);
+    console.error('Erro no cadastro manual de cliente:', errorLabel(err));
     return res.status(500).json({ success: false, error: 'Não foi possível cadastrar o cliente.' });
   }
 });
@@ -635,7 +636,7 @@ app.put('/admin/clients/:code/profile', requireAuth, async (req, res) => {
     await logClientHistory(code, 'profile', 'profile_updated', 'Ficha do cliente atualizada.');
     return res.json({ success: true });
   } catch (error) {
-    console.error('Erro ao salvar ficha de cliente:', error.code || error.name);
+    console.error('Erro ao salvar ficha de cliente:', errorLabel(error));
     return res.status(500).json({ error: 'Não foi possível salvar a ficha.' });
   }
 });
@@ -769,7 +770,7 @@ app.get('/admin/dns-presets', requireAuth, async (req, res) => {
     const rows = await db.all('SELECT id, name, host, created_at, updated_at FROM admin_dns_presets ORDER BY name COLLATE NOCASE, id');
     return res.json(rows);
   } catch (error) {
-    console.error('Erro ao listar DNS salvos:', error.code || error.name);
+    console.error('Erro ao listar DNS salvos:', errorLabel(error));
     return res.status(500).json({ error: 'Não foi possível carregar os DNS salvos.' });
   }
 });
@@ -791,7 +792,7 @@ app.post('/admin/dns-presets', requireAuth, async (req, res) => {
     );
     return res.status(201).json({ success: true, id: Number(result.lastInsertRowid), name, host });
   } catch (error) {
-    console.error('Erro ao salvar DNS:', error.code || error.name);
+    console.error('Erro ao salvar DNS:', errorLabel(error));
     return res.status(500).json({ error: 'Não foi possível salvar esse DNS.' });
   }
 });
@@ -812,7 +813,7 @@ app.put('/admin/dns-presets/:id', requireAuth, async (req, res) => {
     await db.run('UPDATE admin_dns_presets SET name = ?, host = ?, updated_at = ? WHERE id = ?', [name, host, Date.now(), id]);
     return res.json({ success: true, id, name, host });
   } catch (error) {
-    console.error('Erro ao editar DNS:', error.code || error.name);
+    console.error('Erro ao editar DNS:', errorLabel(error));
     return res.status(500).json({ error: 'Não foi possível editar esse DNS.' });
   }
 });
@@ -826,7 +827,7 @@ app.delete('/admin/dns-presets/:id', requireAuth, async (req, res) => {
     if (!result.rowsAffected) return res.status(404).json({ error: 'DNS salvo não encontrado.' });
     return res.json({ success: true });
   } catch (error) {
-    console.error('Erro ao remover DNS:', error.code || error.name);
+    console.error('Erro ao remover DNS:', errorLabel(error));
     return res.status(500).json({ error: 'Não foi possível remover esse DNS.' });
   }
 });
@@ -878,7 +879,7 @@ app.post('/admin/clients/dns-bulk', requireAuth, async (req, res) => {
     await db.batch(statements);
     return res.json({ success: true, updated: clients.length, skipped: codes.length - clients.length, host: preset.host });
   } catch (error) {
-    console.error('Erro ao trocar DNS em lote:', error.code || error.name);
+    console.error('Erro ao trocar DNS em lote:', errorLabel(error));
     return res.status(500).json({ error: 'Não foi possível concluir a troca em lote.' });
   }
 });
@@ -905,7 +906,7 @@ app.post('/admin/client-inativar', requireAuth, async (req, res) => {
       [now, motivo ? `[INATIVO] ${motivo}` : '[INATIVO]', code]
     );
     await logClientHistory(code, 'status', 'client_deactivated', `Cliente inativado${motivo ? `: ${String(motivo).slice(0, 160)}` : '.'}`, now);
-    console.log(`🚫 Cliente inativado: ${code} — motivo: ${motivo || 'não informado'}`);
+    console.log("Cliente inativado pelo painel");
     return res.json({ success: true });
   } catch (err) {
     return res.status(500).json({ error: err.message });
@@ -934,7 +935,7 @@ app.post('/admin/client-reativar', requireAuth, async (req, res) => {
       [novoStatus, now, code]
     );
     await logClientHistory(code, 'status', 'client_reactivated', `Cliente reativado (${novoStatus}).`, now);
-    console.log(`♻️  Cliente reativado: ${code} → ${novoStatus}`);
+    console.log("Cliente reativado pelo painel");
     return res.json({ success: true, status: novoStatus });
   } catch (err) {
     return res.status(500).json({ error: err.message });
@@ -953,7 +954,7 @@ app.delete('/admin/clients/:code', requireAuth, async (req, res) => {
     if (result.rowsAffected === 0) return res.status(404).json({ error: 'Cliente não encontrado.' });
     return res.json({ success: true });
   } catch (error) {
-    console.error('Erro ao excluir cadastro de TV Box:', error.code || error.name);
+    console.error('Erro ao excluir cadastro de TV Box:', errorLabel(error));
     return res.status(500).json({ error: 'Não foi possível excluir o cadastro.' });
   }
 });
@@ -1032,8 +1033,6 @@ app.post('/webhook/evolution', async (req, res) => {
       return res.json({ success: true, message: 'Sem conteúdo' });
     }
 
-    console.log(senderPhone ? `📞 De: ${senderPhone}` : '📞 Mensagem sem telefone verificável (JID LID)');
-    console.log(`💬 Mensagem: ${message.substring(0, 100)}`);
 
     const now = Date.now();
 
@@ -1041,7 +1040,6 @@ app.post('/webhook/evolution', async (req, res) => {
     const clientIdMatch = message.match(/BLUETV-([A-Z0-9]{5})/i);
     if (clientIdMatch) {
       const clientId = clientIdMatch[0].toUpperCase();
-      console.log(`🆔 Client ID detectado: ${clientId} de ${senderPhone}`);
 
       // Criar ou actualizar o app_request vinculando número ao Client ID
       const existing = await db.get(
@@ -1086,13 +1084,12 @@ app.post('/webhook/evolution', async (req, res) => {
       ).catch(() => {});
       await logClientHistory(clientId, 'whatsapp', 'whatsapp_received', 'Mensagem de identificação recebida no WhatsApp.', now);
 
-      console.log(`✅ Número ${senderPhone} vinculado ao ${clientId}`);
+      console.log("Contato vinculado pelo webhook Evolution");
       return res.json({ success: true, clientId, senderPhone });
     }
 
     // CASO 2: Mensagem contém credenciais Xtream (resposta do BotBot)
     if (isXtreamResponse(message)) {
-      console.log(`🔑 Credenciais Xtream detectadas de ${senderPhone}`);
       
       const parsed = parseXtreamMessage(message);
       if (!parsed.success) {
@@ -1143,7 +1140,6 @@ app.post('/webhook/evolution', async (req, res) => {
       }
 
       const clientId = appRequest?.client_code || null;
-      console.log(`🔗 Vinculando credenciais ao Client ID: ${clientId}`);
 
       // Guardar credenciais
       const insertResult = await db.run(
@@ -1174,7 +1170,7 @@ app.post('/webhook/evolution', async (req, res) => {
           "UPDATE app_requests SET status = CASE WHEN status = 'inativo' THEN status ELSE 'ok' END, xtream_id = ?, whatsapp_number = COALESCE(?, whatsapp_number), updated_at = ? WHERE client_code = ?",
           [xtreamId, senderPhone, now, appRequest.client_code]
         );
-        console.log(`🎉 Cliente ${clientId} ACTIVADO com sucesso!`);
+        console.log("Credenciais vinculadas pelo webhook Evolution");
       }
 
       // Guardar no log
@@ -1195,7 +1191,7 @@ app.post('/webhook/evolution', async (req, res) => {
     return res.json({ success: true, message: 'Mensagem registada' });
 
   } catch (err) {
-    console.error('❌ Erro webhook evolution:', err);
+    console.error('❌ Erro webhook evolution:', errorLabel(err));
     return res.status(500).json({ success: false, error: 'Erro interno' });
   }
 });
@@ -1267,7 +1263,7 @@ app.post("/app/request", requireApiKey, async (req, res) => {
       whatsapp_link: whatsappLink
     });
   } catch (err) {
-    console.error("Erro ao criar app_request:", err);
+    console.error("Erro ao criar app_request:", errorLabel(err));
     return res.status(500).json({ success: false, error: "Erro ao criar request" });
   }
 });
@@ -1339,7 +1335,7 @@ app.get("/app/status", requireApiKey, async (req, res) => {
       status: appRequest.status || "unknown"
     });
   } catch (err) {
-    console.error("Erro ao buscar app_request:", err);
+    console.error("Erro ao buscar app_request:", errorLabel(err));
     return res.status(500).json({ success: false, error: "DB error" });
   }
 });
@@ -1355,7 +1351,7 @@ app.get("/api/debug/xtream", requireAuth, async (req, res) => {
     );
     res.json(rows);
   } catch (err) {
-    console.error("Erro ao buscar xtream_credentials:", err);
+    console.error("Erro ao buscar xtream_credentials:", errorLabel(err));
     return res.status(500).json({ error: "Erro ao buscar dados" });
   }
 });
@@ -1368,7 +1364,7 @@ app.get("/api/debug/requests", requireAuth, async (req, res) => {
     );
     res.json(rows);
   } catch (err) {
-    console.error("Erro ao buscar app_requests:", err);
+    console.error("Erro ao buscar app_requests:", errorLabel(err));
     return res.status(500).json({ error: "Erro ao buscar dados" });
   }
 });
@@ -1438,14 +1434,12 @@ app.get('/app/status/bluetv/:clientId', async (req, res) => {
 
   try {
     const clientId = req.params.clientId.toUpperCase();
-    console.log('Status check para:', clientId);
 
     const appRequest = await db.get(
       "SELECT * FROM app_requests WHERE client_code = ?",
       [clientId]
     );
 
-    console.log('App request encontrado:', JSON.stringify(appRequest));
 
     if (!appRequest) {
       return res.json({ success: true, status: 'pending', message: 'Cliente não encontrado' });
@@ -1457,7 +1451,6 @@ app.get('/app/status/bluetv/:clientId', async (req, res) => {
         [appRequest.xtream_id]
       );
 
-      console.log('Xtream encontrado:', JSON.stringify(xtream));
 
       if (xtream) {
         // Usa sempre o host cadastrado no painel — DNS automático só para referência
@@ -1488,7 +1481,7 @@ app.get('/app/status/bluetv/:clientId', async (req, res) => {
     });
 
   } catch (err) {
-    console.error('Erro status:', err);
+    console.error('Erro status:', errorLabel(err));
     return res.status(500).json({ success: false, error: 'Erro interno' });
   }
 });
@@ -1541,7 +1534,7 @@ app.post('/app/register', requireApiKey, async (req, res) => {
       status: 'pending'
     });
   } catch (err) {
-    console.error('Erro register:', err);
+    console.error('Erro register:', errorLabel(err));
     return res.status(500).json({ success: false, error: 'Erro interno' });
   }
 });
@@ -1561,7 +1554,7 @@ async function automaticSportsAgenda(date, draft) {
 
 async function publishedSportsAgenda(date) {
   const manual = await readPublishedAgenda(db, date).catch(error => {
-    console.error('Erro ao ler agenda esportiva publicada:', error.code || error.name);
+    console.error('Erro ao ler agenda esportiva publicada:', errorLabel(error));
     return null;
   });
   return manual === null ? automaticSportsAgenda(date) : completePublishedSerieA(date, manual);
@@ -1593,7 +1586,7 @@ app.get('/app/sports/standings', requireApiKey, async (_req, res) => {
     if (competition && !data) return res.status(404).json({ error: 'Campeonato não encontrado.' });
     res.set('Cache-Control', 'no-store').json(data);
   } catch (error) {
-    console.warn('Classificação esportiva indisponível:', error.message);
+    console.warn('Classificação esportiva indisponível:', errorLabel(error));
     res.status(503).json({ error: 'Classificação indisponível no momento.' });
   }
 });
@@ -1778,7 +1771,7 @@ function extractEvolutionSenderPhone(key, data, body) {
 app.post('/webhook/botbot', async (req, res) => {
   try {
     const body = req.body;
-    console.log('📨 BotBot webhook recebido:', JSON.stringify(body));
+    console.log("Webhook BotBot recebido");
 
     // Dados que chegam do BotBot
     const senderPhone = body.senderPhone || body.devicePhone || null;
@@ -1834,7 +1827,7 @@ app.post('/webhook/botbot', async (req, res) => {
             "UPDATE app_requests SET status = CASE WHEN status = 'inativo' THEN status ELSE 'ok' END, xtream_id = ?, whatsapp_number = ?, updated_at = ? WHERE client_code = ?",
             [insertResult.lastInsertRowid || insertResult.lastID, senderPhone, now, clientId]
           );
-          console.log(`✅ Cliente ${clientId} activado com sucesso!`);
+          console.log("Credenciais vinculadas pelo webhook BotBot");
         } else {
           // Criar request se não existir (cliente usou WhatsApp manual)
           await db.run(
@@ -1882,7 +1875,7 @@ app.post('/webhook/botbot', async (req, res) => {
     return res.json({ success: true, message: 'Mensagem registada' });
 
   } catch (err) {
-    console.error('❌ Erro webhook botbot:', err);
+    console.error('❌ Erro webhook botbot:', errorLabel(err));
     return res.status(500).json({ success: false, error: 'Erro interno' });
   }
 });
@@ -1909,7 +1902,7 @@ app.post('/app/heartbeat', requireApiKey, async (req, res) => {
 
     return res.json({ success: true, timestamp: now });
   } catch (err) {
-    console.error('Erro heartbeat:', err);
+    console.error('Erro heartbeat:', errorLabel(err));
     return res.status(500).json({ success: false });
   }
 });
@@ -1988,7 +1981,7 @@ app.get('/api/debug/clients', requireAuth, async (req, res) => {
     console.log('Debug clients:', rows.length, 'registos');
     return res.json(Array.isArray(rows) ? rows : []);
   } catch (err) {
-    console.error('Erro /api/debug/clients:', err);
+    console.error('Erro /api/debug/clients:', errorLabel(err));
     return res.status(500).json([]);
   }
 });
@@ -2048,10 +2041,10 @@ app.post('/app/activate-manual', requireAuth, async (req, res) => {
       [finalXtreamId, now, client_code.toUpperCase()]
     );
 
-    console.log(`✅ Ativação manual: ${client_code.toUpperCase()} → xtream_id=${finalXtreamId}`);
+    console.log("Ativação manual concluída pelo painel");
     return res.json({ success: true, client_code: client_code.toUpperCase(), xtream_id: finalXtreamId });
   } catch (err) {
-    console.error('Erro /app/activate-manual:', err);
+    console.error('Erro /app/activate-manual:', errorLabel(err));
     return res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -2091,7 +2084,7 @@ app.post('/app/edit-credentials', requireAuth, async (req, res) => {
         "UPDATE app_requests SET updated_at = ? WHERE client_code = ?",
         [now, client_code.toUpperCase()]
       );
-      console.log(`✏️ Credenciais editadas: ${client_code.toUpperCase()} → ${host}`);
+      console.log("Credenciais atualizadas pelo painel");
       return res.json({ success: true, client_code: client_code.toUpperCase(), xtream_id: appRequest.xtream_id });
     } else {
       // Cliente sem credencial ainda — criar e ativar
@@ -2115,7 +2108,7 @@ app.post('/app/edit-credentials', requireAuth, async (req, res) => {
       return res.json({ success: true, client_code: client_code.toUpperCase(), xtream_id: newId });
     }
   } catch (err) {
-    console.error('Erro /app/edit-credentials:', err);
+    console.error('Erro /app/edit-credentials:', errorLabel(err));
     return res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -2145,7 +2138,7 @@ app.post('/app/dns-refresh', requireApiKey, async (req, res) => {
 const server = app.listen(PORT, () => {
   console.log("🚀 Backend rodando na porta " + PORT);
   console.log("🔐 APP_API_KEY configurada:", Boolean(config.APP_API_KEY));
-  console.log("📞 Número do Painel IPTV:", config.IPTV_PANEL_NUMBER || "(não configurado)");
+  console.log("Número do Painel IPTV configurado:", Boolean(config.IPTV_PANEL_NUMBER));
 
   // Auto-ping a cada 4 minutos para evitar que o Render durma
   const SELF_URL = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;

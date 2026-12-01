@@ -1,3 +1,4 @@
+const errorLabel = require('../log-error');
 /**
  * football.js — busca jogos do dia na API-Football v3
  * Sem dependências externas (usa https nativo)
@@ -41,7 +42,7 @@ async function syncFootball() {
     );
 
     if (!data || !Array.isArray(data.response)) {
-      console.warn('⚽ Resposta inesperada da API-Football:', JSON.stringify(data).slice(0, 200));
+      console.warn('⚽ Resposta inesperada da API-Football:');
       return _cache;
     }
 
@@ -65,7 +66,7 @@ async function syncFootball() {
     console.log(`⚽ Sync futebol OK: ${matches.length} jogos para ${today}`);
     return matches;
   } catch (e) {
-    console.error('⚽ Erro sync football:', e.message);
+    console.error('⚽ Erro sync football:', errorLabel(e));
     return _cache;
   }
 }

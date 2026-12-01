@@ -1,3 +1,4 @@
+const errorLabel = require('../log-error');
 /**
  * xtream.js — sincroniza canais live do servidor Xtream de referência
  * e constrói índice para cruzamento com jogos de futebol
@@ -53,7 +54,7 @@ async function syncXtream() {
     const data = await fetchJson(url);
 
     if (!Array.isArray(data)) {
-      console.warn('📺 Resposta inesperada do Xtream:', String(data).slice(0, 100));
+      console.warn('📺 Resposta inesperada do Xtream:');
       return;
     }
 
@@ -82,7 +83,7 @@ async function syncXtream() {
     _syncedAt    = Date.now();
     console.log(`📺 Xtream sync OK: ${names.length} canais live indexados`);
   } catch (e) {
-    console.error('📺 Erro sync Xtream:', e.message);
+    console.error('📺 Erro sync Xtream:', errorLabel(e));
   }
 }
 
