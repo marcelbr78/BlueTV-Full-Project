@@ -50,6 +50,24 @@ async function initDb() {
     PRIMARY KEY (file_id, chunk_index)
   )`);
 
+  await run(`CREATE TABLE IF NOT EXISTS mario_releases (
+    version_code INTEGER PRIMARY KEY,
+    version_name TEXT NOT NULL,
+    apk_url TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    file_id TEXT UNIQUE,
+    apk_size INTEGER,
+    notes TEXT,
+    created_at INTEGER
+  )`);
+  await run(`INSERT OR IGNORE INTO mario_releases (version_code, version_name, apk_url, sha256, file_id, apk_size)
+    SELECT u.version_code, u.version_name, u.apk_url, u.sha256, c.file_id, SUM(length(c.data))
+    FROM mario_update u
+    LEFT JOIN mario_update_chunks c ON c.file_id = substr(u.apk_url, -36)
+      AND u.apk_url LIKE '%/app/mario/apk/' || c.file_id
+    WHERE NOT EXISTS (SELECT 1 FROM mario_releases WHERE version_code = u.version_code)
+    GROUP BY u.id, c.file_id`);
+
   await run(`CREATE TABLE IF NOT EXISTS bluetv_releases (
     version_code INTEGER PRIMARY KEY,
     version_name TEXT NOT NULL,
