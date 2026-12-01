@@ -293,7 +293,7 @@ async function initDb() {
   const admin = await get("SELECT * FROM users WHERE username = 'admin'");
   if (!admin) {
     await run("INSERT INTO users (username, password) VALUES ('admin', '1234')");
-    console.log('👤 Admin criado (admin / 1234)');
+    console.log('👤 Conta administrativa inicial criada');
   }
   console.log('✅ Turso DB inicializado');
 }

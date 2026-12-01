@@ -1,3 +1,4 @@
+const errorLabel = require('../log-error');
 /**
  * jogos.js — busca categorias "JOGOS DO DIA" do Xtream
  * e parseia nome do canal para extrair dados do jogo
@@ -74,7 +75,7 @@ async function fetchJogosDodia() {
       }
     }
   } catch (e) {
-    console.warn('⚽ Não foi possível descobrir as categorias de jogos; usando IDs antigos:', e.message);
+    console.warn('⚽ Não foi possível descobrir as categorias de jogos; usando IDs antigos:', errorLabel(e));
   }
 
   const raw = [];
@@ -85,7 +86,7 @@ async function fetchJogosDodia() {
       const data = await fetchJson(url);
       if (Array.isArray(data)) raw.push(...data);
     } catch (e) {
-      console.error(`⚽ Erro categoria ${catId}:`, e.message);
+      console.error(`⚽ Erro categoria ${catId}:`, errorLabel(e));
     }
   }
 

@@ -1,5 +1,10 @@
 # Histórico do painel
 
+## 1.0.2
+
+- O painel apresenta os dados de clientes, servidores e mensagens como texto. Os botões recebem seus valores pelo código, sem inserir credenciais em eventos HTML.
+- Os logs do backend registram eventos e categorias de erro, sem incluir senhas, telefones ou o conteúdo das mensagens de ativação.
+
 ## 1.0.1
 
 - A aba Atualizações Mario TV aceita o APK e o TXT da mesma versão e valida o pacote Android e os dados do manifesto.
