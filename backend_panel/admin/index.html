@@ -309,6 +309,7 @@
   <div class="nav-item" onclick="nav('sportsSettings',this)">Jogos e Canais</div>
 
   <div class="sidebar-footer">
+    <span id="panelVersion" hidden></span>
     <button class="btn-logout" onclick="logout()">🚪 Sair</button>
   </div>
 </div>
@@ -413,23 +414,25 @@
       </div>
     </div>
     <div class="box" style="padding:16px">
-      <p>Publique um APK hospedado em um link HTTPS direto. As boxes compatíveis oferecem a atualização ao abrir o app.</p>
+      <p>Envie juntos o APK do Mario TV e o TXT da mesma versão.</p>
       <form id="marioReleaseForm" style="display:grid;gap:12px;max-width:640px">
-        <label for="marioVersionCode">Código da versão Android</label>
-        <input class="filter-input" id="marioVersionCode" type="number" min="10" max="2100000000" required>
-        <label for="marioVersionName">Versão exibida</label>
-        <input class="filter-input" id="marioVersionName" placeholder="1.0.010" required>
-        <label for="marioApkUrl">Link HTTPS direto do APK</label>
-        <input class="filter-input" id="marioApkUrl" type="url" maxlength="2048" required>
-        <label for="marioApkHash">SHA-256 do APK</label>
-        <input class="filter-input" id="marioApkHash" pattern="[a-fA-F0-9]{64}" maxlength="64" required>
+        <label for="marioApkFile">Arquivo APK</label>
+        <input class="filter-input" id="marioApkFile" name="apk" type="file" accept=".apk,application/vnd.android.package-archive" required>
+        <label for="marioNotesFile">TXT com a versão e as melhorias</label>
+        <input class="filter-input" id="marioNotesFile" name="notes" type="file" accept=".txt,text/plain" required>
         <div>
-          <button class="btn btn-primary" type="submit">Publicar</button>
+          <button class="btn btn-primary" type="submit">Enviar e publicar</button>
           <button class="btn" type="button" id="marioUnpublish">Retirar publicação</button>
         </div>
       </form>
       <p id="marioReleaseStatus" role="status"></p>
-      <a id="marioDownloadRelease" href="/admin/mario/apk/latest" hidden>Baixar o APK do Mario TV</a>
+      <div id="marioDownloadRelease" hidden>
+        <a class="btn btn-primary" href="/admin/mario/apk/latest">Baixar último APK</a>
+      </div>
+    </div>
+    <div class="box" style="padding:16px">
+      <h3>Histórico de atualizações</h3>
+      <div id="marioReleaseHistory" aria-live="polite"></div>
     </div>
   </div>
 
@@ -904,24 +907,52 @@ const marioReleaseForm = document.getElementById('marioReleaseForm');
 const marioUnpublish = document.getElementById('marioUnpublish');
 const marioReleaseStatus = document.getElementById('marioReleaseStatus');
 const marioDownloadRelease = document.getElementById('marioDownloadRelease');
+const marioReleaseHistory = document.getElementById('marioReleaseHistory');
+let marioReleaseBusy = false;
 
-async function manageMarioRelease(method = 'GET', release) {
+function renderMarioHistory(history, active) {
+  const rows = history.map(release => {
+    const item = document.createElement('details');
+    item.style.margin = '12px 0';
+    const title = document.createElement('summary');
+    const date = release.created_at ? ' · ' + new Date(release.created_at).toLocaleString('pt-BR') : '';
+    title.textContent = 'Mario TV ' + release.version_name + date +
+      (release.version_code === active?.version_code ? ' · Publicada' : '');
+    const notes = document.createElement('p');
+    notes.style.whiteSpace = 'pre-wrap';
+    notes.textContent = release.notes || 'TXT não registrado.';
+    const apk = document.createElement('a');
+    apk.href = '/admin/mario/apk/' + release.version_code;
+    apk.textContent = 'Baixar APK';
+    item.append(title, notes, apk);
+    if (release.notes) {
+      const txt = document.createElement('a');
+      txt.href = '/admin/mario/update/' + release.version_code + '/notes';
+      txt.textContent = 'Baixar TXT';
+      txt.style.marginLeft = '16px';
+      item.append(txt);
+    }
+    return item;
+  });
+  if (rows.length) marioReleaseHistory.replaceChildren(...rows);
+  else marioReleaseHistory.textContent = 'Nenhuma versão registrada.';
+}
+
+async function manageMarioRelease(method = 'GET', files) {
+  if (marioReleaseBusy) return;
+  marioReleaseBusy = true;
   const publish = marioReleaseForm.querySelector('[type="submit"]');
   publish.disabled = marioUnpublish.disabled = true;
+  if (files) marioReleaseStatus.textContent = 'Enviando APK e TXT…';
   try {
-    const response = await fetch('/admin/mario/update', {
-      method,
-      ...(release && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(release) })
+    const response = await fetch('/admin/mario/update' + (files ? '/files' : ''), {
+      method, body: files, cache: 'no-store'
     });
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'Falha ao acessar a atualização.');
-    if (data.release) {
-      document.getElementById('marioVersionCode').value = data.release.version_code;
-      document.getElementById('marioVersionName').value = data.release.version_name;
-      document.getElementById('marioApkUrl').value = data.release.apk_url;
-      document.getElementById('marioApkHash').value = data.release.sha256;
-    }
-    marioDownloadRelease.hidden = !data.release;
+    if (files) marioReleaseForm.reset();
+    marioDownloadRelease.hidden = !data.history.length;
+    renderMarioHistory(data.history, data.release);
     marioReleaseStatus.textContent = data.release
       ? data.waiting_for_lineup || data.waiting_for_legacy_lineup
         ? 'Versão ' + data.release.version_name + ' pronta. Publique os canais da box para liberar o aviso de atualização no Mario TV.'
@@ -930,18 +961,19 @@ async function manageMarioRelease(method = 'GET', release) {
   } catch (error) {
     marioReleaseStatus.textContent = error.message;
   } finally {
+    marioReleaseBusy = false;
     publish.disabled = marioUnpublish.disabled = false;
   }
 }
 
 marioReleaseForm.addEventListener('submit', event => {
   event.preventDefault();
-  manageMarioRelease('POST', {
-    version_code: Number(document.getElementById('marioVersionCode').value),
-    version_name: document.getElementById('marioVersionName').value.trim(),
-    apk_url: document.getElementById('marioApkUrl').value.trim(),
-    sha256: document.getElementById('marioApkHash').value.trim()
-  });
+  const files = new FormData(marioReleaseForm);
+  if (files.get('apk').size > 32 * 1024 * 1024 || files.get('notes').size > 64 * 1024) {
+    marioReleaseStatus.textContent = 'O APK pode ter até 32 MB e o TXT até 64 KB.';
+    return;
+  }
+  manageMarioRelease('POST', files);
 });
 
 marioUnpublish.addEventListener('click', () => {
@@ -1941,6 +1973,12 @@ document.querySelectorAll('.modal-overlay').forEach(o => {
 
 // ═══════════════ INIT ═══════════════
 refreshAll();
+fetch('/health', { cache: 'no-store' }).then(response => response.json()).then(health => {
+  if (!health.panel_version) return;
+  const version = document.getElementById('panelVersion');
+  version.textContent = 'Painel v' + health.panel_version;
+  version.hidden = false;
+}).catch(() => {});
 const initialSection = new URLSearchParams(window.location.search).get('section');
 if (initialSection === 'evolution') {
   nav('evolution', document.getElementById('navEvolution'));

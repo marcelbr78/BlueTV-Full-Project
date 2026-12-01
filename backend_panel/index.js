@@ -168,7 +168,7 @@ async function requireAuth(req, res, next) {
 // O frontend será responsável por checar sessão / localStorage e redirecionar.
 app.use("/admin", express.static(path.join(__dirname, "admin")));
 require('./evolution-admin')(app, requireAuth);
-require('./mario-updates')(app, db, requireAuth, requireApiKey);
+require('./mario-updates')(app, db, requireAuth, requireApiKey, dbReady);
 require('./mario-lineup')(app, db, requireAuth, requireApiKey);
 require('./bluetv-updates')(app, db, requireAuth, requireApiKey);
 
@@ -1688,7 +1688,7 @@ app.get('/admin/matches-today', requireAuth, (req, res) => {
 // HEALTH CHECK
 // =====================
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), panel_version: require('./package.json').version });
 });
 
 function phoneFromWhatsappJid(value) {

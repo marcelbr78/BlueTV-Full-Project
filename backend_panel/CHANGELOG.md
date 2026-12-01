@@ -1,0 +1,16 @@
+# Histórico do painel
+
+## 1.0.1
+
+- A aba Atualizações Mario TV aceita o APK e o TXT da mesma versão e valida o pacote Android e os dados do manifesto.
+- O histórico mantém os arquivos das publicações do Mario TV para download. O painel incorpora a versão que já estava publicada.
+- A versão do painel aparece na barra lateral e na rota `/health`.
+
+## 1.0.0
+
+- Ponto de recuperação da implantação anterior. Merge do PR #42, commit `29fd4b193aa997f334e9ec06f6d06f17e464e4a2`.
+- Os PRs #38 a #42 registram a seleção de canais do Mario TV, a publicação por cadastro, a seleção de todos os resultados e a compatibilidade com o atualizador antigo.
+
+## Recuperação do painel
+
+Atualize a versão em `package.json` e `package-lock.json` e registre as mudanças neste arquivo junto com o PR. O Render publica a branch `master`. Após verificar a implantação, marque o commit do merge com a tag `painel-v<versão>`. Para voltar à implantação anterior, use o deploy correspondente à tag no Render ou reverta o PR da alteração na `master`. A numeração do APK é independente da versão do painel.
