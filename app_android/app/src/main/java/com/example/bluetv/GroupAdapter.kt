@@ -1,6 +1,5 @@
 package com.example.bluetv
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.TextView
@@ -8,8 +7,8 @@ import androidx.recyclerview.widget.RecyclerView
 
 class GroupAdapter(
     private val groups: List<String>,
-    private var selected: String,
-    private val onSelect: (String) -> Unit
+    private var selected: Int,
+    private val onSelect: (Int) -> Unit
 ) : RecyclerView.Adapter<GroupAdapter.VH>() {
 
     inner class VH(val tv: TextView) : RecyclerView.ViewHolder(tv)
@@ -21,22 +20,27 @@ class GroupAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        val group = groups[position]
-        holder.tv.text = group
-        val active = group == selected
-        holder.tv.setTextColor(if (active) Color.WHITE else 0xFF888899.toInt())
-        holder.tv.setBackgroundColor(if (active) 0xFF1565C0.toInt() else Color.TRANSPARENT)
-        holder.tv.setOnClickListener {
-            if (group == selected) return@setOnClickListener
-            val prev = selected
-            selected = group
-            notifyItemChanged(groups.indexOf(prev))
-            notifyItemChanged(position)
-            onSelect(group)
+        holder.tv.text = groups[position]
+        holder.itemView.isSelected = position == selected
+
+        holder.itemView.setOnClickListener {
+            val next = holder.bindingAdapterPosition
+            if (next == RecyclerView.NO_POSITION || next == selected) return@setOnClickListener
+            val previous = selected
+            selected = next
+            notifyItemChanged(previous)
+            notifyItemChanged(next)
+            onSelect(next)
         }
-        holder.tv.setOnFocusChangeListener { v, hasFocus ->
-            v.scaleX = if (hasFocus) 1.03f else 1f
-            v.scaleY = if (hasFocus) 1.03f else 1f
+
+        holder.itemView.setOnFocusChangeListener { view, hasFocus ->
+            if (hasFocus) {
+                view.scaleX = 1.05f
+                view.scaleY = 1.05f
+            } else {
+                view.scaleX = 1.0f
+                view.scaleY = 1.0f
+            }
         }
     }
 

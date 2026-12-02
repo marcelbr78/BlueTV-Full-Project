@@ -17,8 +17,8 @@ import java.io.IOException
 
 class AdminActivity : AppCompatActivity() {
 
-    private val BACKEND_URL = "https://bluetv-full-project.onrender.com"
-    private val API_KEY     = "btv_k8x2mP9qL4wN7vR3jY6cT1hB5fA0eZ"
+    private val BACKEND_URL = BuildConfig.BACKEND_URL
+    private val API_KEY     = BuildConfig.APP_API_KEY
     private val client      = OkHttpClient()
 
     private lateinit var rvAdminClients: RecyclerView
@@ -41,7 +41,6 @@ class AdminActivity : AppCompatActivity() {
     }
 
     private fun fetchAdminData() {
-        // Xtream/Backend endpoint: /admin/clients
         val req = Request.Builder()
             .url("$BACKEND_URL/admin/clients")
             .addHeader("x-api-key", API_KEY)

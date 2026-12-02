@@ -12,7 +12,21 @@ data class Channel(
     var epgStart: Long = 0,
     var epgEnd: Long = 0,
     var epgDesc: String = "",
-    var year: String = "" // Ano de lançamento para VOD
+    var year: String = "",
+    var isMatch: Boolean = false,
+    var teamA: String = "",
+    var teamB: String = "",
+    var matchTime: String = "",
+    var tournamentLogo: String = "",
+    var matchChannels: List<Channel> = emptyList(),
+    val unrestricted: Boolean = false,
+    val matchBroadcasts: List<String> = emptyList(),
+    val homeLogo: String = "",
+    val awayLogo: String = "",
+    val matchStatus: String = "",
+    val matchScore: String = "",
+    val epgNextTitle: String = "",
+    val catalogMetadata: CatalogMetadata? = null
 ) {
     fun getEpgProgress(): Int {
         if (epgStart == 0L || epgEnd == 0L) return 0
@@ -22,16 +36,5 @@ data class Channel(
         val total = epgEnd - epgStart
         val passed = now - epgStart
         return ((passed.toDouble() / total.toDouble()) * 100).toInt()
-    }
-
-    fun urlsByQuality(): List<Pair<String, String>> {
-        if (qualityUrls.isEmpty()) return listOf("AUTO" to url)
-        val order = listOf("UHD", "4K", "FHD", "1080", "HD", "720", "SD", "480")
-        return qualityUrls.entries
-            .sortedBy { entry ->
-                val idx = order.indexOfFirst { entry.key.uppercase().contains(it) }
-                if (idx == -1) order.size else idx
-            }
-            .map { it.key to it.value }
     }
 }

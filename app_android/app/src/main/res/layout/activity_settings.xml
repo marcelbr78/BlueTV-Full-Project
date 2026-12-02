@@ -1,150 +1,217 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_home_modern"
     android:orientation="vertical"
-    android:background="#0a0a1a"
-    android:padding="32dp">
+    android:paddingStart="32dp"
+    android:paddingTop="@dimen/tv_safe_vertical"
+    android:paddingEnd="32dp"
+    android:paddingBottom="@dimen/tv_safe_vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="32dp">
+        android:gravity="center_vertical">
+
+        <Button
+            android:id="@+id/btnBack"
+            style="@style/BlueTvHomeAction"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:text="@string/account_back" />
 
         <TextView
-            android:id="@+id/btnBack"
+            style="@style/BlueTvAccountSection"
+            android:layout_width="0dp"
+            android:layout_marginStart="18dp"
+            android:layout_weight="1"
+            android:text="@string/home_account"
+            android:textSize="26sp" />
+
+        <TextClock
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="←"
-            android:textColor="#1565C0"
-            android:textSize="24sp"
-            android:focusable="true"
-            android:layout_marginEnd="16dp"/>
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Configurações"
-            android:textColor="#ffffff"
-            android:textSize="22sp"
-            android:textStyle="bold"/>
+            android:format12Hour="dd/MM/yyyy  HH:mm"
+            android:format24Hour="dd/MM/yyyy  HH:mm"
+            android:textColor="@color/text_gray"
+            android:textSize="15sp" />
     </LinearLayout>
 
-    <!-- Código do Dispositivo -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="CÓDIGO DO DISPOSITIVO"
-        android:textColor="#1565C0"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
-
-    <TextView
-        android:id="@+id/tvClientId"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#ffffff"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:background="#10102a"
-        android:padding="12dp"
-        android:layout_marginBottom="20dp"/>
+        android:layout_height="0dp"
+        android:layout_marginTop="16dp"
+        android:layout_weight="1"
+        android:baselineAligned="false">
 
-    <!-- Servidor -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="SERVIDOR"
-        android:textColor="#1565C0"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+        <ScrollView
+            android:layout_width="144dp"
+            android:layout_height="match_parent"
+            android:focusable="false">
 
-    <TextView
-        android:id="@+id/tvHost"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#aaaaaa"
-        android:textSize="14sp"
-        android:background="#10102a"
-        android:padding="12dp"
-        android:layout_marginBottom="20dp"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_column_rounded"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="8dp">
 
-    <!-- Usuário -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="USUÁRIO"
-        android:textColor="#1565C0"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_launcher" />
 
-    <TextView
-        android:id="@+id/tvUsername"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#aaaaaa"
-        android:textSize="14sp"
-        android:background="#10102a"
-        android:padding="12dp"
-        android:layout_marginBottom="20dp"/>
+                <TextView
+                    android:id="@+id/tvAccountName"
+                    style="@style/BlueTvAccountValue"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textStyle="bold" />
 
-    <!-- Senha -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="SENHA"
-        android:textColor="#1565C0"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+                <TextView
+                    style="@style/BlueTvAccountLabel"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/account_validity" />
 
-    <TextView
-        android:id="@+id/tvPassword"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#aaaaaa"
-        android:textSize="14sp"
-        android:background="#10102a"
-        android:padding="12dp"
-        android:layout_marginBottom="20dp"/>
+                <TextView
+                    android:id="@+id/tvValidade"
+                    style="@style/BlueTvAccountValue"
+                    android:textColor="@color/vip_gold" />
 
-    <!-- Validade -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="VALIDADE"
-        android:textColor="#1565C0"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+                <TextView
+                    style="@style/BlueTvAccountLabel"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/account_activation" />
 
-    <TextView
-        android:id="@+id/tvValidade"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#aaaaaa"
-        android:textSize="14sp"
-        android:background="#10102a"
-        android:padding="12dp"
-        android:layout_marginBottom="40dp"/>
+                <TextView
+                    android:id="@+id/tvActivationStatus"
+                    style="@style/BlueTvAccountValue"
+                    android:textSize="15sp" />
 
-    <!-- Botão Reativar -->
-    <TextView
-        android:id="@+id/btnReactivate"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:text="REATIVAR ASSINATURA"
-        android:textColor="#ffffff"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:background="#1565C0"
-        android:focusable="true"/>
+                <TextView
+                    style="@style/BlueTvAccountLabel"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/account_device" />
 
+                <TextView
+                    android:id="@+id/tvClientId"
+                    style="@style/BlueTvAccountValue"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_dashboard_action"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:nextFocusUp="@id/btnBack"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <FrameLayout
+            android:id="@+id/settingsPanel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="20dp"
+            android:layout_weight="1">
+
+            <ScrollView
+                android:id="@+id/settingsScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:focusable="false">
+
+                <GridLayout
+                    android:id="@+id/settingsGrid"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:columnCount="4">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tileAccount"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_section_profile"
+                        app:drawableTopCompat="@drawable/ic_settings_account" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tilePlayback"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_section_player"
+                        app:drawableTopCompat="@drawable/ic_settings_playback" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tileCaptions"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_section_captions"
+                        app:drawableTopCompat="@drawable/ic_settings_captions" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tileParental"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_parental"
+                        app:drawableTopCompat="@drawable/ic_settings_parental" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tileLibrary"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_section_library"
+                        app:drawableTopCompat="@drawable/ic_settings_library" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tileInternet"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_section_internet"
+                        app:drawableTopCompat="@drawable/ic_settings_internet" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tileMaintenance"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_maintenance"
+                        app:drawableTopCompat="@drawable/ic_settings_maintenance" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/tileSupport"
+                        style="@style/BlueTvSettingsTile"
+                        android:text="@string/account_section_support"
+                        app:drawableTopCompat="@drawable/ic_settings_support" />
+                </GridLayout>
+            </ScrollView>
+
+            <LinearLayout
+                android:id="@+id/settingsSubmenu"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_column_rounded"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvSettingsSection"
+                    style="@style/BlueTvAccountSection"
+                    android:layout_marginBottom="10dp" />
+
+                <ScrollView
+                    android:id="@+id/settingsOptionsScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:focusable="false">
+
+                    <LinearLayout
+                        android:id="@+id/settingsOptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </ScrollView>
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
 </LinearLayout>

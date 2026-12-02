@@ -1,6 +1,5 @@
 package com.example.bluetv
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 class TabAdapter(
     private val tabs: List<String>,
     private var selected: Int,
+    private val disabledTabs: Set<Int>,
     private val onClick: (Int) -> Unit
 ) : RecyclerView.Adapter<TabAdapter.VH>() {
 
@@ -23,20 +23,33 @@ class TabAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.tv.text = tabs[position]
-        if (position == selected) {
-            holder.tv.setTextColor(Color.parseColor("#1565C0"))
-            holder.tv.textSize = 16f
-            holder.tv.alpha = 1f
-        } else {
-            holder.tv.setTextColor(Color.WHITE)
-            holder.tv.textSize = 14f
-            holder.tv.alpha = 0.7f
-        }
-        holder.itemView.setOnClickListener {
-            selected = position
-            notifyDataSetChanged()
-            onClick(position)
+        val available = position !in disabledTabs
+        val title = tabs[position]
+        holder.tv.text = if (available) title else "$title\nEm desenvolvimento"
+        holder.itemView.apply {
+            isSelected = available && position == selected
+            isEnabled = available
+            isFocusable = available
+            alpha = if (available) 1f else 0.45f
+            setOnFocusChangeListener { view, focused ->
+                val scale = if (focused) 1.1f else 1f
+                view.scaleX = scale
+                view.scaleY = scale
+            }
+            scaleX = if (hasFocus()) 1.1f else 1f
+            scaleY = scaleX
+            setOnClickListener(null)
+            isClickable = available
+            if (available) setOnClickListener {
+                val next = holder.bindingAdapterPosition
+                if (next != RecyclerView.NO_POSITION && next != selected) {
+                    val previous = selected
+                    selected = next
+                    notifyItemChanged(previous)
+                    notifyItemChanged(selected)
+                    onClick(selected)
+                }
+            }
         }
     }
 

@@ -2,6 +2,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:paddingStart="@dimen/tv_safe_horizontal"
+    android:paddingEnd="@dimen/tv_safe_horizontal"
+    android:paddingTop="@dimen/tv_safe_vertical"
+    android:paddingBottom="@dimen/tv_safe_vertical"
     android:orientation="vertical"
     android:background="#0a0a1a">
 

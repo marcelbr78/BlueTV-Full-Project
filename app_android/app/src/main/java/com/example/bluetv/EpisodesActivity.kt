@@ -63,9 +63,9 @@ class EpisodesActivity : AppCompatActivity() {
 
     private fun fetchEpisodes(seriesId: String) {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val host     = prefs.getString("host", null) ?: return
-        val username = prefs.getString("username", null) ?: return
-        val password = prefs.getString("password", null) ?: return
+        val host     = prefs.getString("pref_host", prefs.getString("host", null)) ?: return
+        val username = prefs.getString("pref_username", prefs.getString("username", null)) ?: return
+        val password = prefs.getString("pref_password", prefs.getString("password", null)) ?: return
 
         val url = "$host/player_api.php?username=$username&password=$password&action=get_series_info&series_id=$seriesId"
 
@@ -92,9 +92,9 @@ class EpisodesActivity : AppCompatActivity() {
                     }
 
                     val prefs2 = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    val h = prefs2.getString("host", "") ?: ""
-                    val u = prefs2.getString("username", "") ?: ""
-                    val p = prefs2.getString("password", "") ?: ""
+                    val h = prefs2.getString("pref_host", prefs2.getString("host", "")) ?: ""
+                    val u = prefs2.getString("pref_username", prefs2.getString("username", "")) ?: ""
+                    val p = prefs2.getString("pref_password", prefs2.getString("password", "")) ?: ""
 
                     val grouped = mutableMapOf<Int, MutableList<Episode>>()
                     val seasons = episodesJson.keys().asSequence().toList()
@@ -114,7 +114,14 @@ class EpisodesActivity : AppCompatActivity() {
                             val streamUrl = "$h/series/$u/$p/$epId.$ext"
                             list.add(Episode(epId, title, epNum, season, dur, streamUrl))
                         }
-                        grouped[season] = list
+                        // Provedores Xtream podem devolver episódios em qualquer ordem.
+                        // A sequência da API não é garantida, então a grade usa o número
+                        // do episódio antes de exibir a temporada.
+                        grouped[season] = list.sortedWith(
+                            compareBy<Episode> { it.episodeNum }
+                                .thenBy { it.title.lowercase() }
+                                .thenBy { it.id }
+                        ).toMutableList()
                     }
 
                     allEpisodes = grouped
@@ -149,8 +156,10 @@ class EpisodesActivity : AppCompatActivity() {
                 tv.setTextColor(if (season == currentSeason) 0xFFe50914.toInt() else 0xFFFFFFFF.toInt())
                 tv.textSize = if (season == currentSeason) 16f else 14f
                 holder.itemView.setOnClickListener {
+                    val previous = currentSeason
                     currentSeason = season
-                    notifyDataSetChanged()
+                    notifyItemChanged(seasons.indexOf(previous))
+                    notifyItemChanged(position)
                     showEpisodes(season)
                 }
                 holder.itemView.setOnFocusChangeListener { _, hasFocus ->
@@ -174,12 +183,26 @@ class EpisodesActivity : AppCompatActivity() {
                 holder.itemView.findViewById<TextView>(R.id.tvEpTitle).text = ep.title
                 holder.itemView.findViewById<TextView>(R.id.tvEpInfo).text =
                     if (ep.duration.isNotEmpty()) ep.duration else "T${season} · Ep ${ep.episodeNum}"
+                val parent = LibraryItem.fromIntent(intent)
+                val item = LibraryItem(
+                    LibraryItem.Kind.EPISODE, ep.id,
+                    listOf(intent.getStringExtra("series_name").orEmpty(), "T${ep.season} E${ep.episodeNum}", ep.title)
+                        .filter(String::isNotBlank).joinToString(" · "),
+                    parent?.artwork.orEmpty(), ep.url.substringAfterLast('.', "mp4"), parent?.unrestricted == true
+                )
                 holder.itemView.setOnClickListener {
-                    val intent = Intent(this@EpisodesActivity, PlayerActivity::class.java)
-                    intent.putExtra("stream_url", ep.url)
-                    intent.putExtra("channel_name", ep.title)
-                    intent.putExtra("channel_logo", "")
-                    startActivity(intent)
+                    startActivity(Intent(this@EpisodesActivity, PlayerActivity::class.java).apply {
+                        item.putInto(this)
+                        putExtra("stream_url", ep.url)
+                        putExtra("channel_name", ep.title)
+                        putExtra("channel_logo", item.artwork)
+                        putExtra("stream_id", item.progressId)
+                        putExtra("start_pos", ProgressManager.getProgress(this@EpisodesActivity, item.progressId))
+                    })
+                }
+                holder.itemView.setOnLongClickListener {
+                    confirmVideoDownload(item)
+                    true
                 }
                 holder.itemView.setOnFocusChangeListener { _, hasFocus ->
                     holder.itemView.scaleX = if (hasFocus) 1.02f else 1.0f

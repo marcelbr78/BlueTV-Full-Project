@@ -71,7 +71,7 @@ class SplashActivity : AppCompatActivity() {
     private fun navigate() {
         val prefs  = getSharedPreferences("bluetv_prefs", Context.MODE_PRIVATE)
         val status = prefs.getString("status", "pending")
-        val dest   = if (status == "ok") HomeActivity::class.java
+        val dest   = if (status == "ok" || status == "skipped") HomeActivity::class.java
                      else ActivationActivity::class.java
         startActivity(Intent(this, dest))
         finish()

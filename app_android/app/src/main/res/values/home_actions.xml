@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_account">Minha conta</string>
+    <string name="home_live">TV ao vivo</string>
+    <string name="home_kids">Kids</string>
+    <string name="home_anime">Anime</string>
+    <string name="home_games">Jogos</string>
+    <string name="home_validity">Expira em %1$s</string>
+    <string name="home_validity_unknown">Vencimento não informado</string>
+    <string name="home_exit_hint">Pressione Voltar novamente para sair do BlueTV</string>
+    <string name="live_channels">Canais</string>
+    <string name="live_categories">Categorias</string>
+    <string name="live_fullscreen">Tela cheia</string>
+    <string name="live_no_epg">Sem programação disponível</string>
+    <string name="live_epg_now">Agora: %1$s</string>
+    <string name="live_epg_next">A seguir: %1$s</string>
+    <string name="live_epg_no_current">Programa atual não informado</string>
+    <string name="live_select_channel">Selecione um canal para assistir</string>
+    <string name="live_preview_loading">Carregando o canal…</string>
+    <string name="live_preview_error">Não foi possível abrir a prévia</string>
+
+    <string name="themed_empty">Seu catálogo não tem categorias para esta aba.</string>
+    <string name="themed_unavailable">Não foi possível carregar as categorias desta aba.</string>
+    <string name="themed_movie_category">Filmes · %1$s</string>
+    <string name="themed_series_category">Séries · %1$s</string>
+
+    <string name="browse_more">Mais categorias</string>
+    <string name="catalog_categories_error">Não foi possível carregar as categorias. Pressione OK na aba para tentar de novo.</string>
+    <string name="catalog_search">Pesquisar</string>
+    <string name="catalog_search_hint">Título do filme ou da série</string>
+    <string name="catalog_search_loading">Buscando títulos…</string>
+    <string name="catalog_search_empty">Nenhum título encontrado para “%1$s”.</string>
+    <string name="catalog_search_error">Não foi possível consultar o catálogo. Tente novamente.</string>
+    <string name="catalog_search_unavailable">O catálogo ainda não está disponível.</string>
+    <string name="catalog_search_partial">Parte do catálogo está indisponível. Exibindo os títulos encontrados.</string>
+    <string name="catalog_filters">Filtros</string>
+    <string name="catalog_clear_filters">Limpar filtros (%1$d)</string>
+    <string name="catalog_facets_unavailable">Nenhum filtro disponível neste catálogo.</string>
+    <string name="catalog_scoped_category">%1$s · %2$s</string>
+    <string name="catalog_filter_value">%1$s · %2$s</string>
+    <string name="catalog_scope">Pesquisar em</string>
+    <string name="catalog_all">Todos</string>
+    <string name="catalog_all_media">Filmes e séries</string>
+    <string name="catalog_movies">Filmes</string>
+    <string name="catalog_series">Séries</string>
+    <string name="catalog_movie_item">Filme</string>
+    <string name="catalog_series_item">Série</string>
+    <string name="catalog_category">Categoria</string>
+    <string name="catalog_genre">Gênero</string>
+    <string name="catalog_year">Ano</string>
+    <string name="catalog_country">País</string>
+    <string name="catalog_audio">Áudio</string>
+    <string name="catalog_rating">Nota mínima</string>
+    <string name="catalog_minimum_rating">%1$s ou mais</string>
+    <string name="catalog_filters_empty">Nenhum título com esses filtros.</string>
+    <string name="catalog_scope_empty">Nenhum título neste catálogo.</string>
+    <plurals name="catalog_result_count">
+        <item quantity="one">%d título</item>
+        <item quantity="other">%d títulos</item>
+    </plurals>
+    <string name="matches_tab">JOGOS</string>
+    <string name="matches_today">Jogos de hoje</string>
+    <string name="matches_tomorrow">Jogos de amanhã</string>
+    <string name="matches_guide">Guia de jogos</string>
+    <string name="matches_all">Todos</string>
+    <string name="matches_date_today">Hoje</string>
+    <string name="matches_date_tomorrow">Amanhã</string>
+    <string name="matches_empty_date">A agenda ainda não tem jogos publicados para esta data.</string>
+    <string name="matches_standings">Classificação</string>
+    <string name="matches_standings_brasileirao">Classificação · Brasileirão Série A</string>
+    <string name="matches_standings_cached">Classificação · última tabela da CBF</string>
+    <string name="matches_standings_unavailable">Não foi possível carregar a classificação da CBF.</string>
+    <string name="matches_standings_choose">Campeonato: %1$s ▾</string>
+    <string name="matches_standings_select">Selecione o campeonato</string>
+    <string name="matches_standings_no_data">A classificação deste campeonato não está disponível.</string>
+    <string name="matches_standings_knockout">Este campeonato é mata-mata e não tem tabela por pontos.</string>
+    <string name="matches_standings_sportscore">Powered by SportScore</string>
+    <string name="standing_points">%1$d pts</string>
+    <string name="standing_stats">%1$d J · %2$d V · %3$d E · %4$d D · %5$+d SG</string>
+    <string name="matches_calendar">Calendário</string>
+    <string name="matches_empty_today">A agenda ainda não tem jogos publicados para hoje.</string>
+    <string name="matches_empty_tomorrow">A agenda ainda não tem jogos publicados para amanhã.</string>
+    <string name="matches_configured_channels">Canais de Jogos</string>
+    <string name="matches_configured_error">Não foi possível carregar a lista de Canais de Jogos do painel.</string>
+    <string name="matches_configured_empty">A lista de Canais de Jogos está vazia no painel.</string>
+    <string name="matches_configured_missing">Nenhum canal da lista do painel foi encontrado no seu catálogo.</string>
+    <string name="matches_sports_channels">Canais esportivos</string>
+    <string name="matches_no_sports_groups">Seu catálogo não tem grupos de canais esportivos.</string>
+    <string name="matches_channels_error">Não foi possível carregar os canais esportivos.</string>
+    <string name="matches_error">Não foi possível carregar a agenda de jogos.</string>
+    <string name="matches_no_channel">Sem canal correspondente no seu catálogo</string>
+    <string name="matches_default_league">Futebol</string>
+    <string name="matches_live">Ao vivo</string>
+    <string name="matches_finished">Encerrado</string>
+    <string name="matches_unavailable_status">Interrompido ou adiado</string>
+    <string name="matches_watch">Assistir</string>
+    <string name="matches_choose_channel">Escolher canal</string>
+    <string name="matches_unavailable_here">Sem canal no catálogo</string>
+    <string name="matches_no_broadcast">Canal não informado na agenda</string>
+    <string name="matches_scheduled_broadcasts">Na agenda: %1$s</string>
+    <string name="matches_unavailable_broadcasts">A agenda informa %1$s, mas nenhum desses canais foi encontrado no seu catálogo.</string>
+    <string name="matches_choose_for">Escolher canal · %1$s</string>
+    <string name="matches_broadcast_label">TRANSMISSÃO</string>
+
+    <style name="BlueTvHomeAction" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/bg_dashboard_action</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/text_white</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+
+    <style name="BlueTvSectionTab" parent="BlueTvHomeAction">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_home_tab</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:nextFocusUp">@id/btnConfig</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textColor">@color/text_home_tab</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>
