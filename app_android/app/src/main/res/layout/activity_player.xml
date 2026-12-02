@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#000000">
 
-    <com.google.android.exoplayer2.ui.StyledPlayerView
+    <com.example.bluetv.BlueTvPlayerView
         android:id="@+id/playerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:focusable="true"/>
+        android:focusable="true"
+        android:keepScreenOn="true"
+        app:show_timeout="6500"
+        app:show_subtitle_button="true"
+        app:show_previous_button="false"
+        app:show_next_button="false"/>
 
     <LinearLayout
         android:id="@+id/tvBuffering"
@@ -37,8 +43,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp"
-        android:background="#AA000000"
+        android:paddingStart="@dimen/tv_safe_horizontal"
+        android:paddingEnd="@dimen/tv_safe_horizontal"
+        android:paddingTop="@dimen/tv_safe_vertical"
+        android:paddingBottom="8dp"
+        android:background="@drawable/player_overlay_gradient"
         android:visibility="visible">
 
         <LinearLayout
@@ -84,6 +93,42 @@
             android:ellipsize="end"
             android:text="Carregando guia..."/>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnChannels"
+                android:focusableInTouchMode="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Canais"
+                android:visibility="gone"/>
+
+            <Button
+                android:id="@+id/btnVideoQuality"
+                android:focusableInTouchMode="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Qualidade"/>
+
+            <Button
+                android:id="@+id/btnVideoSize"
+                android:focusableInTouchMode="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Formato da tela"/>
+
+            <Button
+                android:id="@+id/btnRetry"
+                android:focusableInTouchMode="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Reconectar"
+                android:visibility="gone"/>
+        </LinearLayout>
     </LinearLayout>
 
 </FrameLayout>

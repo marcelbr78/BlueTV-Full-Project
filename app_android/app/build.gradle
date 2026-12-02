@@ -3,16 +3,32 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def appApiKey = providers.environmentVariable('BLUETV_APP_API_KEY').orNull
+if (appApiKey == null) {
+    def localKey = rootProject.file('../../render-app-api-key.txt')
+    if (localKey.isFile()) appApiKey = localKey.getText('UTF-8').trim()
+}
+if (!appApiKey?.trim()) {
+    throw new GradleException('Defina BLUETV_APP_API_KEY ou use o arquivo privado render-app-api-key.txt.')
+}
+
 android {
     namespace 'com.example.bluetv'
     compileSdk 34
 
     defaultConfig {
         applicationId "com.example.bluetv"
-        minSdk 21
+        minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 61
+        versionName "1.0.061"
+        buildConfigField 'String', 'BACKEND_URL', '"https://bluetv-full-project.onrender.com"'
+        buildConfigField 'String', 'APP_API_KEY', groovy.json.JsonOutput.toJson(appApiKey.trim())
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
     }
 
     buildTypes {
@@ -21,12 +37,51 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "app-debug-v${variant.versionName}.apk"
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
     kotlinOptions {
         jvmTarget = '1.8'
+    }
+}
+
+def releaseNotesTask = tasks.register('generateReleaseNotesTxt') {
+    def version = android.defaultConfig.versionName
+    def notesFile = rootProject.file('CHANGELOG.md')
+    def outputFile = file("$buildDir/outputs/apk/debug/BlueTV-${version}.txt")
+    def apkFile = file("$buildDir/outputs/apk/debug/app-debug-v${version}.apk")
+    inputs.file(notesFile)
+    outputs.file(outputFile)
+    doLast {
+        if (!apkFile.isFile()) throw new GradleException("APK não encontrado para ${version}; o TXT não será gerado.")
+        def lines = notesFile.getText('UTF-8').readLines()
+        def heading = "## [${version}]"
+        def start = lines.findIndexOf { it.startsWith(heading) }
+        if (start < 0) throw new GradleException("CHANGELOG.md não tem uma seção para ${version}.")
+        def end = (start + 1..<lines.size()).find { lines[it].startsWith('## [') } ?: lines.size()
+        def releaseText = lines.subList(start, end)
+            .findAll { !it.startsWith('- APK gerado em ') }
+            .join(System.lineSeparator())
+        def document = "BlueTV — Registro de atualização${System.lineSeparator()}" +
+            "Versão: ${version}${System.lineSeparator()}" +
+            "Código: ${android.defaultConfig.versionCode}${System.lineSeparator()}" +
+            "${System.lineSeparator()}${releaseText}${System.lineSeparator()}"
+        outputFile.parentFile.mkdirs()
+        outputFile.setText(document, 'UTF-8')
+    }
+}
+
+afterEvaluate {
+    tasks.named('assembleDebug').configure {
+        finalizedBy(releaseNotesTask)
     }
 }
 

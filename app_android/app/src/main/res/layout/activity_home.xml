@@ -1,178 +1,531 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:background="#0a0a1a">
+    android:background="@drawable/bg_home_screen"
+    android:paddingStart="@dimen/tv_safe_horizontal"
+    android:paddingEnd="@dimen/tv_safe_horizontal"
+    android:paddingTop="@dimen/tv_safe_vertical"
+    android:paddingBottom="@dimen/tv_safe_vertical">
 
-    <!-- ══ SIDEBAR (Coluna 1) ════════════════════════════════ -->
     <LinearLayout
-        android:id="@+id/layoutSidebar"
-        android:layout_width="160dp"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:background="#05050d"
-        android:paddingTop="16dp">
-
-        <TextView
-            android:id="@+id/tvAppLogo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="BlueTV"
-            android:textColor="#FF0000"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="24dp"/>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvSidebar"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <!-- Botão Configurações na Sidebar -->
-        <TextView
-            android:id="@+id/btnConfig"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center"
-            android:text="⚙"
-            android:textColor="#888899"
-            android:textSize="24sp"
-            android:gravity="center"
-            android:focusable="true"
-            android:clickable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:layout_marginBottom="12dp"/>
-
-        <TextView
-            android:id="@+id/tvValidadeInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="#444466"
-            android:textSize="10sp"
-            android:gravity="center"
-            android:padding="12dp"/>
-    </LinearLayout>
-
-    <!-- ══ ÁREA DE CONTEÚDO (Coluna 2 e 3) ══════════════════ -->
-    <FrameLayout
+        android:id="@+id/homeBrand"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1">
+        android:layout_height="44dp"
+        android:layout_marginEnd="12dp"
+        android:gravity="center_vertical"
+        app:layout_constraintEnd_toStartOf="@+id/btnCatalogSearch"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="10dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_launcher" />
 
         <LinearLayout
-            android:id="@+id/layoutMainContent"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="horizontal">
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <!-- Lista Lateral (Categorias/Canais) -->
-            <LinearLayout
-                android:id="@+id/layoutListArea"
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="BlueTV"
+                android:textColor="#F0F7FF"
+                android:textSize="23sp" />
+
+            <TextView
+                android:id="@+id/tvValidadeInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/home_validity_unknown"
+                android:textColor="#ACC2D8"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvTime"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center_vertical|end"
+        android:includeFontPadding="false"
+        android:textColor="#ACC2D8"
+        android:textSize="14sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/homeSections"
+        android:layout_width="0dp"
+        android:layout_height="46dp"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/homeBrand"
+        app:layout_constraintWidth_max="740dp">
+
+        <Button
+            android:id="@+id/tabLive"
+            style="@style/BlueTvSectionTab"
+            android:layout_marginEnd="8dp"
+            android:nextFocusRight="@+id/tabMovies"
+            android:text="@string/home_live" />
+
+        <Button
+            android:id="@id/tabMovies"
+            style="@style/BlueTvSectionTab"
+            android:layout_marginEnd="8dp"
+            android:nextFocusLeft="@id/tabLive"
+            android:nextFocusRight="@+id/tabSeries"
+            android:nextFocusUp="@id/btnCatalogFilters"
+            android:text="@string/catalog_movies" />
+
+        <Button
+            android:id="@id/tabSeries"
+            style="@style/BlueTvSectionTab"
+            android:layout_marginEnd="8dp"
+            android:nextFocusLeft="@id/tabMovies"
+            android:nextFocusRight="@+id/tabKids"
+            android:nextFocusUp="@id/btnCatalogFilters"
+            android:text="@string/catalog_series" />
+
+        <Button
+            android:id="@id/tabKids"
+            style="@style/BlueTvSectionTab"
+            android:layout_marginEnd="8dp"
+            android:nextFocusLeft="@id/tabSeries"
+            android:nextFocusRight="@+id/tabAnime"
+            android:nextFocusUp="@id/btnCatalogFilters"
+            android:text="@string/home_kids" />
+
+        <Button
+            android:id="@id/tabAnime"
+            style="@style/BlueTvSectionTab"
+            android:layout_marginEnd="8dp"
+            android:nextFocusLeft="@id/tabKids"
+            android:nextFocusRight="@+id/tabGames"
+            android:nextFocusUp="@id/btnCatalogFilters"
+            android:text="@string/home_anime" />
+
+        <Button
+            android:id="@id/tabGames"
+            style="@style/BlueTvSectionTab"
+            android:nextFocusLeft="@id/tabAnime"
+            android:text="@string/home_games" />
+
+    </LinearLayout>
+
+    <!-- ══ MAIN CONTENT ════════════════════════════════════ -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/layoutMain"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/homeSections">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/browseTiles"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
+        <LinearLayout
+            android:id="@+id/liveListHeader"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_home_panel"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="@id/rvContentList"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/tvLiveCategory"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="40"
-                android:orientation="vertical"
-                android:background="#08081a">
-                
-                <!-- Abas Superiores (Horizontal) -->
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvTabs"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/live_channels"
+                android:textColor="@color/text_white"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnLiveCategories"
+                style="@style/BlueTvHomeAction"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:nextFocusRight="@+id/btnFullscreen"
+                android:text="@string/live_categories" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/livePreview"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/bg_home_panel"
+            android:orientation="vertical"
+            app:layout_constraintWidth_percent="0.62"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/black">
+
+                <com.example.bluetv.BlueTvPlayerView
+                    android:id="@+id/previewPlayer"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:background="#05050d"/>
+                    android:layout_height="match_parent"
+                    android:focusable="false"
+                    android:descendantFocusability="blocksDescendants"
+                    app:use_controller="false" />
 
                 <TextView
-                    android:id="@+id/tvListTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="32dp"
-                    android:textColor="#ffffff"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:gravity="center_vertical"
-                    android:paddingStart="16dp"
-                    android:background="#0a0a1a"/>
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvContentList"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:padding="4dp"/>
-            </LinearLayout>
-
-            <!-- Preview / Detalhes -->
-            <FrameLayout
-                android:id="@+id/layoutPreviewArea"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="60"
-                android:background="#000000">
-
-                <com.google.android.exoplayer2.ui.StyledPlayerView
-                    android:id="@+id/pvPreview"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    app:use_controller="false"
-                    app:resize_mode="fill"/>
-
-                <ImageView
-                    android:id="@+id/ivPreviewLogo"
-                    android:layout_width="140dp"
-                    android:layout_height="140dp"
+                    android:id="@+id/tvPreviewStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:layout_marginBottom="100dp"
-                    android:alpha="0.3"
-                    android:scaleType="fitCenter"/>
+                    android:gravity="center"
+                    android:padding="16dp"
+                    android:text="@string/live_select_channel"
+                    android:textColor="@color/text_white" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/previewDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="bottom"
-                    android:padding="32dp"
-                    android:orientation="vertical"
-                    android:background="#AA000000">
-                    
+                    android:gravity="center_vertical">
+
                     <TextView
-                        android:id="@+id/tvSelectedTitle"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tvPreviewChannel"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:textColor="#ffffff"
-                        android:textSize="24sp"
-                        android:textStyle="bold"/>
-                        
-                    <TextView
-                        android:id="@+id/tvSelectedEpg"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_white"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@id/btnFullscreen"
+                        style="@style/BlueTvHomeAction"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="#FF0000"
-                        android:textSize="14sp"
-                        android:layout_marginTop="4dp"/>
-                        
-                    <TextView
-                        android:id="@+id/btnActionPlay"
-                        android:layout_width="180dp"
-                        android:layout_height="48dp"
-                        android:text="ASSISTIR"
-                        android:textColor="#ffffff"
-                        android:textStyle="bold"
-                        android:gravity="center"
-                        android:background="#FF0000"
-                        android:layout_marginTop="20dp"
-                        android:focusable="true"/>
+                        android:layout_height="36dp"
+                        android:enabled="false"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp"
+                        android:nextFocusLeft="@id/rvContentList"
+                        android:text="@string/live_fullscreen"
+                        android:textSize="12sp" />
                 </LinearLayout>
-            </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvPreviewEpg"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvPreviewNextEpg"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_gray"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/pbLoading"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center"
-            android:indeterminateTint="#FF0000"
-            android:visibility="gone"/>
-    </FrameLayout>
+        <ScrollView
+            android:id="@+id/matchNav"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/bg_home_panel"
+            android:fillViewport="true"
+            android:visibility="gone"
+            app:layout_constraintWidth_percent="0.23"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
 
-</LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="9dp">
+
+                <Button
+                    android:id="@+id/btnMatchGuide"
+                    style="@style/BlueTvHomeAction"
+                    android:background="@drawable/bg_match_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="43dp"
+                    android:layout_marginBottom="5dp"
+                    android:gravity="center_vertical|start"
+                    android:nextFocusRight="@id/rvContentList"
+                    android:text="@string/matches_guide" />
+
+                <Button
+                    android:id="@+id/btnMatchAll"
+                    style="@style/BlueTvHomeAction"
+                    android:background="@drawable/bg_match_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="43dp"
+                    android:layout_marginBottom="5dp"
+                    android:gravity="center_vertical|start"
+                    android:nextFocusRight="@id/rvContentList"
+                    android:text="@string/matches_all" />
+
+                <Button
+                    android:id="@+id/btnMatchCalendar"
+                    style="@style/BlueTvHomeAction"
+                    android:background="@drawable/bg_match_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="43dp"
+                    android:layout_marginBottom="5dp"
+                    android:gravity="center_vertical|start"
+                    android:nextFocusRight="@id/rvContentList"
+                    android:text="@string/matches_calendar" />
+
+                <Button
+                    android:id="@+id/btnMatchStandings"
+                    style="@style/BlueTvHomeAction"
+                    android:background="@drawable/bg_match_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="43dp"
+                    android:layout_marginBottom="5dp"
+                    android:gravity="center_vertical|start"
+                    android:nextFocusRight="@id/rvContentList"
+                    android:text="@string/matches_standings" />
+
+                <Button
+                    android:id="@+id/btnMatchChannels"
+                    style="@style/BlueTvHomeAction"
+                    android:background="@drawable/bg_match_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="43dp"
+                    android:layout_marginBottom="5dp"
+                    android:gravity="center_vertical|start"
+                    android:nextFocusRight="@id/rvContentList"
+                    android:text="@string/matches_configured_channels" />
+
+                <Button
+                    android:id="@+id/btnMatchSports"
+                    style="@style/BlueTvHomeAction"
+                    android:background="@drawable/bg_match_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="43dp"
+                    android:layout_marginBottom="5dp"
+                    android:gravity="center_vertical|start"
+                    android:nextFocusRight="@id/rvContentList"
+                    android:text="@string/matches_sports_channels" />
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            android:id="@+id/matchHeader"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@id/matchNav"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/tvMatchHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_white"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnStandingCompetition"
+                style="@style/BlueTvHomeAction"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_match_nav"
+                android:nextFocusDown="@id/rvContentList"
+                android:textColor="@color/text_white"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvStandingAttribution"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/matches_standings_sportscore"
+                android:textColor="#B9A9D0"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <HorizontalScrollView
+                android:id="@+id/matchDateBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/matchDates"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <!-- Col 1: Categories (20%) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvSidebar"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/bg_home_panel"
+            android:padding="8dp"
+            android:nextFocusRight="@id/rvContentList"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintWidth_percent="0.20"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Col 2: Content List (ELASTICA - Estica se o Preview sumir) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvContentList"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/bg_home_panel"
+            android:padding="8dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toEndOf="@id/rvSidebar"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <ProgressBar android:id="@+id/pbLoading" android:layout_width="56dp" android:layout_height="56dp" android:indeterminateTint="@color/launcher_accent" android:visibility="gone" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" />
+    <TextView
+        android:id="@+id/tvListTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@android:color/white"
+        android:textSize="16sp"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+    <Button
+        android:id="@+id/btnSportsFallback"
+        style="@style/BlueTvHomeAction"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:text="@string/matches_sports_channels"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvListTitle" />
+
+    <ImageButton
+        android:id="@id/btnCatalogSearch"
+        android:layout_width="48dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_dashboard_action"
+        android:contentDescription="@string/catalog_search"
+        android:nextFocusRight="@+id/btnCatalogFilters"
+        android:src="@drawable/ic_catalog_search"
+        app:layout_constraintEnd_toStartOf="@id/btnCatalogFilters"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <Button
+        android:id="@id/btnCatalogFilters"
+        style="@style/BlueTvHomeAction"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginEnd="8dp"
+        android:nextFocusLeft="@id/btnCatalogSearch"
+        android:text="@string/catalog_filters"
+        app:layout_constraintEnd_toStartOf="@id/btnBrowseBack"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <Button
+        android:id="@+id/btnBrowseBack"
+        style="@style/BlueTvHomeAction"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginEnd="12dp"
+        android:text="@string/live_categories"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/btnConfig"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <Button
+        android:id="@+id/btnConfig"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_dashboard_action"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="@string/home_account"
+        android:textAllCaps="false"
+        android:textColor="@color/text_white"
+        app:layout_constraintEnd_toStartOf="@id/tvTime"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

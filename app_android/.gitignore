@@ -1,0 +1,13 @@
+# Local Android build and editor files
+.gradle/
+.idea/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Local credentials supplied to Gradle at build time
+.app-api-key

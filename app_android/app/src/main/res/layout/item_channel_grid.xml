@@ -5,15 +5,16 @@
     android:layout_height="wrap_content"
     android:focusable="true"
     android:clickable="true"
-    android:layout_margin="6dp">
+    android:layout_margin="8dp">
 
     <androidx.cardview.widget.CardView
         android:id="@+id/cardMovie"
         android:layout_width="match_parent"
-        android:layout_height="220dp"
-        app:cardCornerRadius="10dp"
-        app:cardBackgroundColor="#10102a"
-        app:cardElevation="4dp">
+        android:layout_height="240dp"
+        app:cardCornerRadius="16dp"
+        app:cardBackgroundColor="#1AFFFFFF"
+        app:cardElevation="0dp"
+        android:foreground="@drawable/card_focus_fg">
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -25,10 +26,9 @@
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"/>
 
-            <!-- Overlay de Gradiente -->
             <View
                 android:layout_width="match_parent"
-                android:layout_height="100dp"
+                android:layout_height="120dp"
                 android:layout_gravity="bottom"
                 android:background="@drawable/player_overlay_gradient"/>
 
@@ -37,14 +37,14 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
                 android:orientation="vertical"
-                android:padding="10dp">
+                android:padding="12dp">
 
                 <TextView
                     android:id="@+id/tvName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="#ffffff"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="2"
                     android:ellipsize="end"/>
@@ -53,21 +53,20 @@
                     android:id="@+id/tvYear"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#888899"
-                    android:textSize="10sp"
-                    android:layout_marginTop="2dp"
-                    android:text="2024"/>
+                    android:textColor="#4FC3F7"
+                    android:textSize="11sp"
+                    android:layout_marginTop="4dp"/>
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvFavorite"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_gravity="top|end"
-                android:layout_margin="6dp"
+                android:layout_margin="8dp"
                 android:text="★"
-                android:textColor="#FF0000"
-                android:textSize="14sp"
+                android:textColor="#FFD700"
+                android:textSize="16sp"
                 android:visibility="gone"/>
 
         </FrameLayout>

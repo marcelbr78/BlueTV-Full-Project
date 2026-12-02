@@ -33,12 +33,33 @@ class DetailActivity : AppCompatActivity() {
         binding.tvCategory.text = group
 
         if (logo.isNotEmpty()) {
-            Glide.with(this).load(logo).placeholder(R.drawable.ic_channel_placeholder).into(binding.ivPoster)
+            Glide.with(this).load(MosaicArtwork.model(this, logo))
+                .placeholder(R.drawable.ic_channel_placeholder).into(binding.ivPoster)
         }
 
         binding.btnBack.setOnClickListener { finish() }
 
-        val isSeries = group.lowercase().let { it.contains("serie") || it.contains("series") }
+        val isSeries = intent.getBooleanExtra("is_series", group.equals("series", ignoreCase = true))
+
+        val item = LibraryItem.fromIntent(intent)
+        binding.btnFavorite.visibility = if (item == null) android.view.View.GONE else android.view.View.VISIBLE
+        binding.btnDownload.visibility = if (item?.canDownload == true) android.view.View.VISIBLE else android.view.View.GONE
+        item?.let {
+            val library = PersonalLibrary(this)
+            fun updateFavorite() {
+                val saved = library.isFavorite(it)
+                binding.btnFavorite.text = if (saved) "★" else "☆"
+                binding.btnFavorite.contentDescription = getString(
+                    if (saved) R.string.library_remove_favorite else R.string.library_add_favorite
+                )
+            }
+            updateFavorite()
+            binding.btnFavorite.setOnClickListener {
+                library.toggleFavorite(item)
+                updateFavorite()
+            }
+            binding.btnDownload.setOnClickListener { confirmVideoDownload(item) }
+        }
 
         if (isSeries) {
             binding.btnPlay.text = "☰  EPISÓDIOS"
@@ -46,6 +67,7 @@ class DetailActivity : AppCompatActivity() {
                 val id = streamId.ifEmpty { extractIdFromUrl(url) }
                 startActivity(Intent(this, EpisodesActivity::class.java).apply {
                     putExtra("series_name", name); putExtra("series_id", id)
+                    item?.putInto(this)
                 })
             }
         } else {
@@ -84,6 +106,7 @@ class DetailActivity : AppCompatActivity() {
             putExtra("stream_url", url); putExtra("channel_name", name)
             putExtra("channel_logo", logo); putExtra("quality_urls", qJson)
             putExtra("stream_id", sId); putExtra("start_pos", pos)
+            LibraryItem.fromIntent(this@DetailActivity.intent)?.putInto(this)
         })
     }
 
@@ -93,9 +116,9 @@ class DetailActivity : AppCompatActivity() {
 
     private fun fetchDetails(streamId: String, isSeries: Boolean) {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val host = prefs.getString("host", null) ?: return
-        val user = prefs.getString("username", null) ?: return
-        val pass = prefs.getString("password", null) ?: return
+        val host = prefs.getString("pref_host", prefs.getString("host", null)) ?: return
+        val user = prefs.getString("pref_username", prefs.getString("username", null)) ?: return
+        val pass = prefs.getString("pref_password", prefs.getString("password", null)) ?: return
         val action = if (isSeries) "get_series_info&series_id=$streamId" else "get_vod_info&vod_id=$streamId"
         
         client.newCall(Request.Builder().url("$host/player_api.php?username=$user&password=$pass&action=$action").build()).enqueue(object : Callback {

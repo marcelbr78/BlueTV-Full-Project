@@ -2,10 +2,10 @@ package com.example.bluetv
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import okhttp3.*
@@ -18,12 +18,10 @@ import java.util.concurrent.TimeUnit
 
 class ActivationActivity : AppCompatActivity() {
 
-    private val BACKEND_URL = "https://bluetv-full-project.onrender.com"
-    private val API_KEY = "btv_k8x2mP9qL4wN7vR3jY6cT1hB5fA0eZ"
-    private val WHATSAPP_NUMBER = "5547997193147"
+    private val BACKEND_URL = BuildConfig.BACKEND_URL
+    private val API_KEY = BuildConfig.APP_API_KEY
     private val PREFS_NAME = "bluetv_prefs"
 
-    // Timeout aumentado para 30s — Render free tier pode demorar no cold start
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
@@ -45,16 +43,39 @@ class ActivationActivity : AppCompatActivity() {
         tvClientId = findViewById(R.id.tvClientId)
         tvStatus   = findViewById(R.id.tvStatus)
         btnSolicitar = findViewById(R.id.btnSolicitar)
+        val btnAtivarDepois = findViewById<Button>(R.id.btnAtivarDepois)
         ivQrCode   = findViewById(R.id.ivQrCode)
         progressBar = findViewById(R.id.progressBar)
 
         val clientId = getOrCreateClientId()
         tvClientId.text = clientId
-        tvStatus.text = "Aguardando ativação..."
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val signedOut = prefs.getString("status", "") == "signed_out"
         generateQrCode(clientId)
-        startPolling(clientId)
-
         btnSolicitar.setOnClickListener { openWhatsApp(clientId) }
+
+        if (signedOut) {
+            findViewById<TextView>(R.id.tvActivationInstructions).setText(R.string.activation_signed_out_instructions)
+            progressBar.visibility = View.GONE
+            tvStatus.setText(R.string.account_signed_out)
+            btnAtivarDepois.setText(R.string.account_reconnect)
+            btnAtivarDepois.setOnClickListener {
+                prefs.edit().putString("status", "pending").apply()
+                btnAtivarDepois.isEnabled = false
+                progressBar.visibility = View.VISIBLE
+                tvStatus.text = "Aguardando ativação..."
+                startPolling(clientId)
+            }
+        } else {
+            tvStatus.text = "Aguardando ativação..."
+            startPolling(clientId)
+            btnAtivarDepois.setOnClickListener {
+                prefs.edit().putString("status", "skipped").apply()
+                pollingRunnable?.let { handler.removeCallbacks(it) }
+                startActivity(Intent(this, HomeActivity::class.java))
+                finish()
+            }
+        }
     }
 
     private fun getOrCreateClientId(): String {
@@ -74,12 +95,10 @@ class ActivationActivity : AppCompatActivity() {
             contentResolver, android.provider.Settings.Secure.ANDROID_ID
         )
         return "BLUETV-" + if (!androidId.isNullOrEmpty()) {
-            // ID determinístico: mesmo dispositivo = mesmo código, mesmo após limpar dados
             val seed = androidId.toLongOrNull(16) ?: androidId.hashCode().toLong()
             val rng = java.util.Random(seed)
             (1..5).map { chars[rng.nextInt(chars.length)] }.joinToString("")
         } else {
-            // Fallback: ID aleatório se ANDROID_ID não estiver disponível
             (1..5).map { chars.random() }.joinToString("")
         }
     }
@@ -105,20 +124,13 @@ class ActivationActivity : AppCompatActivity() {
 
     private fun generateQrCode(clientId: String) {
         val msg = "Olá bom dia! Sou cliente ID $clientId e gostaria de um teste iptv BlueTV"
-        val url = "https://wa.me/$WHATSAPP_NUMBER?text=${Uri.encode(msg)}"
-        try {
-            val writer = com.google.zxing.qrcode.QRCodeWriter()
-            val bm = writer.encode(url, com.google.zxing.BarcodeFormat.QR_CODE, 300, 300)
-            val bmp = android.graphics.Bitmap.createBitmap(bm.width, bm.height, android.graphics.Bitmap.Config.RGB_565)
-            for (x in 0 until bm.width) for (y in 0 until bm.height)
-                bmp.setPixel(x, y, if (bm[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-            runOnUiThread { ivQrCode.setImageBitmap(bmp) }
-        } catch (e: Exception) { e.printStackTrace() }
+        runCatching { SupportContact.qr(SupportContact.link(msg), 300) }
+            .onSuccess { ivQrCode.setImageBitmap(it) }
     }
 
     private fun openWhatsApp(clientId: String) {
         val msg = "Olá bom dia! Sou cliente ID $clientId e gostaria de um teste iptv BlueTV"
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$WHATSAPP_NUMBER?text=${Uri.encode(msg)}")))
+        SupportContact.open(this, SupportContact.link(msg))
     }
 
     private fun startPolling(clientId: String) {
@@ -162,19 +174,22 @@ class ActivationActivity : AppCompatActivity() {
                             return
                         }
 
-                        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                        prefs.edit()
-                            .putString("status", "ok")
-                            .putString("host", x.optString("host"))
-                            .putString("username", x.optString("username"))
-                            .putString("password", x.optString("password"))
-                            .putString("validade", x.optString("validade"))
-                            .putString("m3u_url", x.optString("m3u_url"))
-                            .apply()
-
-                        pollingRunnable?.let { handler.removeCallbacks(it) }
-
                         runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                            if (prefs.getString("status", "") == "signed_out") return@runOnUiThread
+                            prefs.edit()
+                                .putString("status", "ok")
+                                .putString("pref_host", x.optString("host"))
+                                .putString("pref_username", x.optString("username"))
+                                .putString("pref_password", x.optString("password"))
+                                .putString("pref_client_code", clientId)
+                                .putString(SubscriptionValidity.PANEL_KEY, x.optString("validade"))
+                                .remove(SubscriptionValidity.PROVIDER_KEY)
+                                .putString("m3u_url", x.optString("m3u_url"))
+                                .apply()
+
+                            pollingRunnable?.let { handler.removeCallbacks(it) }
                             startActivity(Intent(this@ActivationActivity, HomeActivity::class.java))
                             finish()
                         }
@@ -189,5 +204,11 @@ class ActivationActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         pollingRunnable?.let { handler.removeCallbacks(it) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        BlueTvAppUpdater(this).checkForUpdate()
+        BlueTvAppUpdater(this).resumePendingInstallation()
     }
 }

@@ -6,8 +6,25 @@ import android.content.SharedPreferences
 object ProgressManager {
     private const val PREF_NAME = "bluetv_progress"
 
+    @Synchronized
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val access = CatalogAccess(context)
+        val destination = context.getSharedPreferences("${PREF_NAME}_${access.namespace}", Context.MODE_PRIVATE)
+        if (!access.preferences.getBoolean("progress_migrated", false) && access.base != null && access.user.isNotBlank()) {
+            val legacy = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            val editor = destination.edit()
+            legacy.all.forEach { (key, position) ->
+                if (key.startsWith("pos_") && position is Long && !destination.contains(key)) editor.putLong(key, position)
+            }
+            if (editor.commit()) {
+                access.preferences.edit().putBoolean("progress_migrated", true).commit()
+            }
+        }
+        return destination
+    }
+
+    fun migrateExisting(context: Context) {
+        getPrefs(context)
     }
 
     /**
@@ -34,5 +51,9 @@ object ProgressManager {
      */
     fun clearProgress(context: Context, streamId: String) {
         getPrefs(context).edit().remove("pos_$streamId").apply()
+    }
+
+    fun clearAll(context: Context) {
+        getPrefs(context).edit().clear().apply()
     }
 }

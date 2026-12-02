@@ -16,6 +16,16 @@
         android:theme="@style/Theme.BlueTV"
         android:usesCleartextTraffic="true">
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
+
         <activity
             android:name=".SplashActivity"
             android:exported="true"
@@ -49,6 +59,11 @@
 
         <activity
             android:name=".SettingsActivity"
+            android:screenOrientation="landscape"
+            android:exported="false"/>
+
+        <activity
+            android:name=".PersonalLibraryActivity"
             android:screenOrientation="landscape"
             android:exported="false"/>
 
