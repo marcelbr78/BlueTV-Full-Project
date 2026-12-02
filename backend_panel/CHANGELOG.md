@@ -1,5 +1,10 @@
 # Histórico do painel
 
+## 1.0.4
+
+- A lista de canais em Jogos e Canais ganhou um seletor recolhido para consultar os canais de um servidor Xtream de referência ou de uma conta BlueTV ativa.
+- A busca permite marcar vários canais e acrescentar seus nomes sem apagar a lista existente. A publicação continua exigindo o clique em Salvar canais.
+
 ## 1.0.3
 
 - A seleção de canais em cada jogo da agenda usa uma lista recolhida com busca pelo nome e permite escolher vários canais sem mostrar todas as opções na tela.

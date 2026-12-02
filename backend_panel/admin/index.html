@@ -110,6 +110,17 @@
     .sports-box h3{font-size:16px;margin-bottom:6px;color:#f3efff}
     .sports-help{font-size:12px;color:#9291a7;line-height:1.55;margin:0 0 14px}
     .sports-catalog textarea{width:100%;min-height:170px;resize:vertical;line-height:1.65}
+    .sports-server-picker{position:relative;border:1px solid #ffffff18;border-radius:9px;background:#ffffff05}
+    .sports-server-picker summary{padding:10px 12px;color:#d8c7fa;font-size:12px;font-weight:700;cursor:pointer}
+    .sports-server-picker[open] summary{border-bottom:1px solid #ffffff14}
+    .sports-server-content{display:grid;gap:9px;padding:10px 12px}
+    .sports-server-content select,.sports-server-content input[type=search]{width:100%}
+    .sports-server-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .sports-server-results{max-height:220px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #ffffff14;border-radius:8px;padding:4px}
+    .sports-server-results:empty{display:none}
+    .sports-server-results label{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;color:#ddd7e8;font-size:12px;cursor:pointer}
+    .sports-server-results label:hover,.sports-server-results label:focus-within{background:#70409766}
+    .sports-server-content small{color:#aaa3b8;font-size:11px;line-height:1.4}
     .sports-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:16px 0}
     .sports-toolbar label{font-size:12px;color:#aaa9bd}
     .sports-toolbar input.filter-input{width:auto;min-width:150px}
@@ -342,6 +353,22 @@
           <label for="sportsCatalog"><strong>Lista de canais</strong></label>
           <textarea class="filter-input" id="sportsCatalog" rows="7" placeholder="Premiere 1&#10;SporTV&#10;ESPN" aria-describedby="sportsCatalogHint"></textarea>
           <small id="sportsCatalogHint" class="sports-help">A ordem da lista é usada no app. Sugestões podem ser adicionadas sem apagar os canais que você já cadastrou.</small>
+          <details id="sportsServerPicker" class="sports-server-picker">
+            <summary>Buscar mais canais no servidor</summary>
+            <div class="sports-server-content">
+              <label for="sportsServerSource">Servidor dos canais</label>
+              <select class="filter-input" id="sportsServerSource" disabled><option value="">Carregando servidores…</option></select>
+              <button class="btn btn-sm btn-edit" id="sportsServerLoad" type="button" disabled>Carregar canais</button>
+              <label for="sportsServerSearch">Pesquisar na lista do servidor</label>
+              <input class="filter-input" id="sportsServerSearch" type="search" placeholder="⌕  Digite o nome do canal" autocomplete="off" disabled>
+              <div id="sportsServerResults" class="sports-server-results"></div>
+              <div class="sports-server-actions">
+                <button class="btn btn-sm btn-edit" id="sportsServerMore" type="button" hidden>Mostrar mais</button>
+                <button class="btn btn-sm btn-edit" id="sportsServerAdd" type="button" disabled>Adicionar selecionados à lista</button>
+              </div>
+              <small id="sportsServerStatus" role="status" aria-live="polite">Selecione o servidor e carregue os canais. Depois clique em Salvar canais.</small>
+            </div>
+          </details>
           <div class="sports-actions">
             <button class="btn btn-primary" type="submit">Salvar canais</button>
             <button class="btn btn-sm btn-edit" id="sportsCatalogSuggestions" type="button" disabled>Adicionar sugestões</button>
@@ -2063,7 +2090,7 @@ setInterval(() => {
   if (document.getElementById('clients').classList.contains('active')) loadClients();
 }, 30000);
 </script>
-<script src="/admin/sports-settings.js?v=12"></script>
+<script src="/admin/sports-settings.js?v=13"></script>
 <script src="/admin/mario-lineup.js?v=3"></script>
 </body>
 </html>

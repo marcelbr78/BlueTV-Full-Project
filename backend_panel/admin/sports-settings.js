@@ -14,6 +14,18 @@
   const extractPhoto = field('sportsImageExtract');
   const photoStatus = field('sportsImageStatus');
   const suggest = field('sportsCatalogSuggestions');
+  const serverPicker = field('sportsServerPicker');
+  const serverSource = field('sportsServerSource');
+  const serverLoad = field('sportsServerLoad');
+  const serverSearch = field('sportsServerSearch');
+  const serverResults = field('sportsServerResults');
+  const serverMore = field('sportsServerMore');
+  const serverAdd = field('sportsServerAdd');
+  const serverStatus = field('sportsServerStatus');
+  let serverSourcesLoaded = false;
+  let serverChannels = [];
+  let serverLimit = 80;
+  const serverSelected = new Set();
   let catalog = [];
   let suggestions = [];
   let loadedDate = '';
@@ -585,6 +597,109 @@
     const known = new Set(existing.map(name => name.toLowerCase()));
     catalogInput.value = [...existing, ...suggestions.filter(name => !known.has(name.toLowerCase()))].join('\n');
     catalogStatus.textContent = 'Confira a lista e selecione Salvar canais.';
+  });
+
+  function drawServerChannels() {
+    serverResults.replaceChildren();
+    const term = normalizeLabel(serverSearch.value);
+    const matches = serverChannels.filter(name => normalizeLabel(name).includes(term));
+    for (const name of matches.slice(0, serverLimit)) {
+      const row = create('label');
+      const check = create('input');
+      Object.assign(check, { type: 'checkbox', checked: serverSelected.has(name) });
+      check.addEventListener('change', () => {
+        if (check.checked) serverSelected.add(name);
+        else serverSelected.delete(name);
+        serverAdd.disabled = !serverSelected.size;
+        serverStatus.textContent = serverSelected.size + ' canal(is) selecionado(s). Clique em Adicionar selecionados à lista.';
+      });
+      row.append(check, document.createTextNode(name));
+      serverResults.append(row);
+    }
+    if (!matches.length) serverResults.append(create('p', 'Nenhum canal encontrado.'));
+    serverMore.hidden = matches.length <= serverLimit;
+    if (!serverSelected.size) serverStatus.textContent = matches.length + ' canal(is) encontrado(s). Selecione os que deseja adicionar.';
+  }
+
+  serverPicker.addEventListener('toggle', async () => {
+    if (!serverPicker.open || serverSourcesLoaded) return;
+    try {
+      const data = await request('server-sources');
+      serverSource.replaceChildren();
+      serverSource.append(create('option', 'Selecione um servidor'));
+      serverSource.firstElementChild.value = '';
+      for (const source of data.sources || []) {
+        const option = create('option', source.label);
+        option.value = source.id;
+        serverSource.append(option);
+      }
+      serverSourcesLoaded = true;
+      serverSource.disabled = !(data.sources || []).length;
+      serverStatus.textContent = (data.sources || []).length
+        ? 'Selecione um servidor e clique em Carregar canais.'
+        : 'Nenhum servidor BlueTV com canais está disponível.';
+    } catch (error) {
+      serverStatus.textContent = error.message;
+    }
+  });
+
+  serverSource.addEventListener('change', () => {
+    serverChannels = [];
+    serverSelected.clear();
+    serverSearch.value = '';
+    serverSearch.disabled = true;
+    serverResults.replaceChildren();
+    serverMore.hidden = true;
+    serverAdd.disabled = true;
+    serverLoad.disabled = !serverSource.value;
+    serverStatus.textContent = serverSource.value ? 'Clique em Carregar canais.' : 'Selecione um servidor.';
+  });
+
+  serverLoad.addEventListener('click', async () => {
+    if (!serverSource.value) return;
+    const source = serverSource.value;
+    serverLoad.disabled = true;
+    serverSource.disabled = true;
+    serverStatus.textContent = 'Carregando canais do servidor…';
+    try {
+      const data = await request('server-channels?source=' + encodeURIComponent(source));
+      if (source !== serverSource.value) return;
+      serverChannels = Array.isArray(data.channels) ? data.channels : [];
+      serverSelected.clear();
+      serverSearch.value = '';
+      serverSearch.disabled = !serverChannels.length;
+      serverAdd.disabled = true;
+      serverLimit = 80;
+      drawServerChannels();
+    } catch (error) {
+      serverChannels = [];
+      serverResults.replaceChildren();
+      serverSearch.disabled = true;
+      serverStatus.textContent = error.message;
+    } finally {
+      serverSource.disabled = false;
+      serverLoad.disabled = false;
+    }
+  });
+
+  serverSearch.addEventListener('input', () => { serverLimit = 80; drawServerChannels(); });
+  serverMore.addEventListener('click', () => { serverLimit += 80; drawServerChannels(); });
+  serverAdd.addEventListener('click', () => {
+    const existing = catalogInput.value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+    const known = new Set(existing.map(name => name.toLowerCase()));
+    const added = [...serverSelected].filter(name => !known.has(name.toLowerCase()));
+    if (known.size + added.length > 150) {
+      serverStatus.textContent = 'A lista aceita até 150 canais. Remova alguns antes de adicionar mais.';
+      return;
+    }
+    if (added.length) catalogInput.value = [...existing, ...added].join('\n');
+    catalogStatus.textContent = added.length ? 'Lista alterada. Clique em Salvar canais para publicar.' : '';
+    serverSelected.clear();
+    serverAdd.disabled = true;
+    drawServerChannels();
+    serverStatus.textContent = added.length
+      ? added.length + ' canal(is) acrescentado(s). Clique em Salvar canais para publicar a lista.'
+      : 'Esses canais já estão na lista.';
   });
 
   sync.addEventListener('click', async () => {
