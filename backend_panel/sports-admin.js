@@ -4,6 +4,19 @@ const { completePublishedSerieA } = require('./services/brasileirao-agenda');
 const { extractAgendaPhoto, supportedImage } = require('./services/agenda-photo');
 const sportsCatalog = require('./services/sports-catalog');
 const sportsStandings = require('./services/sports-standings');
+const { isReady: xtreamReady, getAllNames } = require('./services/xtream');
+const { loadXtreamLiveChannels } = require('./services/xtream-account');
+
+const clientCodePattern = /^[A-Z0-9][A-Z0-9+(). -]{0,39}$/;
+
+function serverChannelNames(values) {
+  const names = new Map();
+  for (const value of values) {
+    const name = typeof value === 'string' ? value.trim() : '';
+    if (name && name.length <= 100 && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  }
+  return [...names.values()].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+}
 
 function isCalendarDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -84,6 +97,41 @@ function registerSportsAdmin(app, db, requireAuth, requireApiKey, getAutomaticAg
 
   app.get('/admin/sports/channels', requireAuth, route(async (_req, res) => {
     res.json({ channels: await savedChannels(), suggestions: baseChannels });
+  }));
+
+  app.get('/admin/sports/server-sources', requireAuth, route(async (_req, res) => {
+    const accounts = await db.all(`
+      SELECT ar.client_code, ar.customer_name
+      FROM app_requests ar JOIN xtream_credentials xc ON xc.id = ar.xtream_id
+      WHERE ar.status = 'ok' AND (ar.device_model IS NULL OR ar.device_model NOT LIKE 'MarioTV - %')
+        AND xc.host <> '' AND xc.username <> '' AND xc.password <> ''
+      ORDER BY ar.customer_name, ar.client_code`);
+    const sources = xtreamReady() ? [{ id: 'reference', label: 'Servidor de referência' }] : [];
+    for (const account of accounts) {
+      sources.push({ id: 'client:' + account.client_code,
+        label: (account.customer_name?.trim() || 'Cliente BlueTV') + ' · ' + account.client_code });
+    }
+    res.json({ sources });
+  }));
+
+  app.get('/admin/sports/server-channels', requireAuth, route(async (req, res) => {
+    const source = typeof req.query.source === 'string' ? req.query.source : '';
+    if (source === 'reference') {
+      if (!xtreamReady()) return res.status(503).json({ error: 'O servidor de referência não está disponível.' });
+      return res.json({ channels: serverChannelNames(getAllNames()) });
+    }
+    const code = source.startsWith('client:') ? source.slice(7) : '';
+    if (!clientCodePattern.test(code)) return res.status(400).json({ error: 'Escolha um servidor da lista.' });
+    const account = await db.get(`
+      SELECT xc.host, xc.username, xc.password
+      FROM app_requests ar JOIN xtream_credentials xc ON xc.id = ar.xtream_id
+      WHERE ar.client_code = ? AND ar.status = 'ok'
+        AND (ar.device_model IS NULL OR ar.device_model NOT LIKE 'MarioTV - %')
+        AND xc.host <> '' AND xc.username <> '' AND xc.password <> ''`, [code]);
+    if (!account) return res.status(404).json({ error: 'Esse servidor BlueTV não está disponível.' });
+    const { channels, error } = await loadXtreamLiveChannels(account);
+    if (error) return res.status(502).json({ error });
+    res.json({ channels: serverChannelNames(channels.map(channel => channel.name)) });
   }));
 
   app.get('/admin/sports/competitions', requireAuth, route(async (_req, res) => {
