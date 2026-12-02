@@ -296,11 +296,13 @@
 
     const options = create('div');
     options.className = 'sports-channel-options';
+    options.hidden = true;
     const selected = (match.channels || []).map(channel => typeof channel === 'string' ? channel : channel?.name)
       .filter(Boolean);
     const choices = new Map([...catalog, ...selected].map(name => [name.toLowerCase(), name]));
     for (const [key, name] of choices) {
       const label = create('label');
+      label.className = 'sports-channel-option';
       const check = create('input');
       Object.assign(check, {
         type: 'checkbox', value: name, checked: selected.some(channel => channel.toLowerCase() === key)
@@ -318,8 +320,75 @@
     });
     const channelEditor = create('div');
     channelEditor.className = 'sports-channel-editor';
-    channelEditor.append(create('p', 'Canais de transmissão'), options);
+    const picker = create('div');
+    picker.className = 'sports-channel-picker';
+    const toggle = create('button', 'Selecionar canais ▾');
+    Object.assign(toggle, { type: 'button', className: 'filter-input sports-channel-toggle' });
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Abrir canais de transmissão');
+    const selectedList = create('div');
+    selectedList.className = 'sports-channel-selected';
+    const search = create('input');
+    Object.assign(search, { type: 'search', className: 'filter-input sports-channel-search',
+      placeholder: '⌕  Buscar canal pelo nome', autocomplete: 'off' });
+    search.setAttribute('aria-label', 'Buscar canal de transmissão');
+    const empty = create('p', 'Nenhum canal encontrado.');
+    empty.className = 'sports-channel-no-results';
+    empty.hidden = true;
+    const dropdown = create('div');
+    dropdown.className = 'sports-channel-dropdown';
+    dropdown.hidden = true;
+    dropdown.append(search, options, empty);
+    const refresh = () => {
+      const checked = [...options.querySelectorAll('input:checked')];
+      toggle.textContent = checked.length ? checked.length + (checked.length === 1 ? ' canal selecionado ▾' : ' canais selecionados ▾') : 'Selecionar canais ▾';
+      selectedList.replaceChildren();
+      for (const control of checked) {
+        const chip = create('button', control.value + ' ×');
+        Object.assign(chip, { type: 'button', className: 'sports-channel-selected-chip' });
+        chip.setAttribute('aria-label', 'Remover canal ' + control.value);
+        chip.addEventListener('click', () => {
+          control.checked = false;
+          control.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        selectedList.append(chip);
+      }
+    };
+    const filter = () => {
+      const term = normalizeLabel(search.value);
+      let visible = 0;
+      for (const label of options.children) {
+        label.hidden = Boolean(term) && !normalizeLabel(label.textContent).includes(term);
+        if (!label.hidden) visible++;
+      }
+      empty.hidden = visible > 0;
+    };
+    const close = () => {
+      dropdown.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    };
+    toggle.addEventListener('click', () => {
+      if (!dropdown.hidden) return close();
+      document.querySelectorAll('.sports-channel-dropdown:not([hidden])').forEach(open => {
+        open.hidden = true;
+        open.parentElement.querySelector('.sports-channel-toggle')?.setAttribute('aria-expanded', 'false');
+      });
+      dropdown.hidden = false;
+      options.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      search.value = '';
+      filter();
+      search.focus();
+    });
+    search.addEventListener('input', filter);
+    dropdown.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { close(); toggle.focus(); }
+    });
+    options.addEventListener('change', refresh);
+    picker.append(toggle, dropdown);
+    channelEditor.append(create('p', 'Canais de transmissão'), picker, selectedList);
     channelEditor.firstElementChild.className = 'sports-channel-title';
+    refresh();
     card.append(preview, details, channelEditor, remove);
     loadTeamCatalog(card);
     renderMatchPreview(card);
@@ -419,7 +488,7 @@
       const away = card.querySelector('[data-field="away"]').value.trim();
       const league = leagueForCard(card);
       const time = card.querySelector('[data-field="time"]').value;
-      const channels = [...card.querySelectorAll('input:checked')].map(control => control.value);
+      const channels = [...card.querySelectorAll('.sports-channel-options input:checked')].map(control => control.value);
       const homeLogo = normalizeLabel(home) === normalizeLabel(card.dataset.home) ? card.dataset.homeLogo : '';
       const awayLogo = normalizeLabel(away) === normalizeLabel(card.dataset.away) ? card.dataset.awayLogo : '';
       return { match: [home, away].filter(Boolean).join(' x '), league, time, channels, homeLogo, awayLogo };
@@ -631,6 +700,7 @@
   field('sportsToday').addEventListener('click', () => loadAgenda(day.format(new Date())));
   field('sportsTomorrow').addEventListener('click', () => loadAgenda(day.format(new Date(Date.now() + 86_400_000))));
   games.addEventListener('input', event => {
+    if (event.target.matches('.sports-channel-search')) return;
     dirty = true;
     const card = event.target.closest('.sports-match');
     if (card) {
@@ -654,6 +724,14 @@
     } else if (event.target.matches('[data-field="league-custom"]')) loadTeamCatalog(card);
     renderMatchPreview(card);
     renderByChannel();
+  });
+
+  document.addEventListener('pointerdown', event => {
+    if (event.target.closest('.sports-channel-picker')) return;
+    document.querySelectorAll('.sports-channel-dropdown:not([hidden])').forEach(dropdown => {
+      dropdown.hidden = true;
+      dropdown.parentElement.querySelector('.sports-channel-toggle')?.setAttribute('aria-expanded', 'false');
+    });
   });
 
   add.addEventListener('click', () => {

@@ -1,5 +1,10 @@
 # Histórico do painel
 
+## 1.0.3
+
+- A seleção de canais em cada jogo da agenda usa uma lista recolhida com busca pelo nome e permite escolher vários canais sem mostrar todas as opções na tela.
+- Os canais já associados ao jogo continuam selecionados ao abrir o editor e podem ser removidos individualmente. O formato de publicação da agenda não mudou.
+
 ## 1.0.2
 
 - O painel apresenta os dados de clientes, servidores e mensagens como texto. Os botões recebem seus valores pelo código, sem inserir credenciais em eventos HTML.

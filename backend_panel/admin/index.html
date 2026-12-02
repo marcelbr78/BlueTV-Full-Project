@@ -160,8 +160,19 @@
     .sports-team-catalog-status a{color:#8cddff}
     .sports-channel-editor{padding:0 14px 12px}
     .sports-channel-title{color:#c4bed2;font-size:11px;font-weight:700;margin-bottom:8px}
-    .sports-channel-options{display:flex;flex-wrap:wrap;gap:7px}
-    .sports-channel-options label{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;background:#ffffff08;border:1px solid #ffffff12;color:#c7c4d3;font-size:11px}
+    .sports-channel-picker{position:relative;max-width:420px}
+    .sports-channel-toggle{width:100%;min-height:38px;text-align:left;cursor:pointer;color:#e8def5}
+    .sports-channel-dropdown{position:absolute;z-index:45;top:calc(100% + 5px);left:0;right:0;padding:8px;background:#211d32;border:1px solid #a855f766;border-radius:9px;box-shadow:0 12px 28px #0009}
+    .sports-channel-dropdown[hidden],.sports-channel-options[hidden],.sports-channel-option[hidden],.sports-channel-no-results[hidden]{display:none}
+    .sports-channel-search{width:100%;margin:0 0 7px!important}
+    .sports-channel-options{display:grid;gap:2px;max-height:230px;overflow-y:auto;overscroll-behavior:contain}
+    .sports-channel-option{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;color:#e4deee;font-size:12px;cursor:pointer}
+    .sports-channel-option:hover,.sports-channel-option:focus-within{background:#704097}
+    .sports-channel-option input{width:auto!important;margin:0!important}
+    .sports-channel-no-results{padding:9px;color:#aaa3b8;font-size:11px}
+    .sports-channel-selected{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .sports-channel-selected-chip{padding:5px 9px;border:1px solid #a855f766;border-radius:999px;background:#70409744;color:#f0e7ff;font-size:11px;cursor:pointer}
+    .sports-channel-selected-chip:hover,.sports-channel-selected-chip:focus-visible{background:#704097;color:#fff}
     .sports-remove{margin:0 14px 14px}
     .sports-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
     .sports-photo-import{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;gap:10px;align-items:center;padding:13px;border:1px solid #a855f733;border-radius:12px;background:linear-gradient(110deg,#30183e66,#17152a)}
@@ -2052,7 +2063,7 @@ setInterval(() => {
   if (document.getElementById('clients').classList.contains('active')) loadClients();
 }, 30000);
 </script>
-<script src="/admin/sports-settings.js?v=11"></script>
+<script src="/admin/sports-settings.js?v=12"></script>
 <script src="/admin/mario-lineup.js?v=3"></script>
 </body>
 </html>
