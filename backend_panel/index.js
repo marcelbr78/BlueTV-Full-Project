@@ -1923,8 +1923,8 @@ app.post('/app/offline', requireApiKey, async (req, res) => {
   }
 });
 
-// Endpoint público de teste SEM autenticação para debug
-app.get('/app/status/debug/:clientId', async (req, res) => {
+// Diagnóstico administrativo: exige sessão para não revelar dados de clientes publicamente.
+app.get('/app/status/debug/:clientId', requireAuth, async (req, res) => {
   try {
     const clientId = req.params.clientId.toUpperCase();
     const appRequest = await db.get(
@@ -1947,7 +1947,8 @@ app.get('/app/status/debug/:clientId', async (req, res) => {
       xtream: xtream ? { host: xtream.host, username: xtream.username } : null
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('Erro no diagnóstico administrativo:', errorLabel(err));
+    return res.status(500).json({ error: 'Erro interno' });
   }
 });
 
