@@ -543,8 +543,8 @@
         <button class="refresh-btn" onclick="loadXtream()">🔄</button>
       </div>
       <table>
-        <thead><tr><th>WhatsApp</th><th>Host</th><th>Usuário</th><th>Validade</th><th>Extraído em</th></tr></thead>
-        <tbody id="recentXtream"><tr><td colspan="5" class="empty">Carregando...</td></tr></tbody>
+        <thead><tr><th>WhatsApp</th><th>Host</th><th>Validade</th><th>Extraído em</th></tr></thead>
+        <tbody id="recentXtream"><tr><td colspan="4" class="empty">Carregando...</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -601,7 +601,7 @@
             <th>WhatsApp</th>
             <th>Status</th>
             <th>Servidor</th>
-            <th>Usuário</th>
+            <th>Credenciais</th>
             <th>Validade</th>
             <th>Último acesso</th>
             <th>Canal atual</th>
@@ -666,8 +666,8 @@
     </div>
     <div class="box" style="padding:0;overflow:hidden">
       <table>
-        <thead><tr><th>ID</th><th>WhatsApp</th><th>Host</th><th>Usuário</th><th>Senha</th><th>Validade</th><th>Extraído em</th></tr></thead>
-        <tbody id="xtreamTable"><tr><td colspan="7" class="empty">Carregando...</td></tr></tbody>
+        <thead><tr><th>ID</th><th>WhatsApp</th><th>Host</th><th>Validade</th><th>Extraído em</th></tr></thead>
+        <tbody id="xtreamTable"><tr><td colspan="5" class="empty">Carregando...</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -829,7 +829,7 @@
       </div>
       <div class="cred-field">
         <label>Senha *</label>
-        <input id="credPass" type="text" placeholder="password">
+        <input id="credPass" type="password" placeholder="password" autocomplete="new-password">
       </div>
       <div class="cred-field">
         <label>Validade (opcional)</label>
@@ -876,7 +876,7 @@
       </div>
       <div class="cred-field">
         <label>Senha Xtream *</label>
-        <input id="manualClientPass" type="text" placeholder="Senha">
+        <input id="manualClientPass" type="password" placeholder="Senha" autocomplete="new-password">
       </div>
       <div class="cred-field">
         <label>Validade (opcional)</label>
@@ -1169,6 +1169,14 @@ function isOnline(c) {
 }
 
 function closeModal(id) {
+  if (id === 'modalCred') {
+    document.getElementById('credUser').value = '';
+    document.getElementById('credPass').value = '';
+  }
+  if (id === 'modalManualClient') {
+    document.getElementById('manualClientUser').value = '';
+    document.getElementById('manualClientPass').value = '';
+  }
   document.getElementById(id).classList.remove('open');
 }
 
@@ -1501,7 +1509,7 @@ function filterClients() {
     const hostCell = cell(host);
     hostCell.title = c.host || '';
     hostCell.style.cssText = 'font-size:11px;color:#888;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-    cell(c.username || '—');
+    cell(c.has_credentials ? 'Configuradas' : '—');
     cell(c.validade || '—');
     const presence = cell(ago(c.last_seen));
     presence.style.fontSize = '11px';
@@ -1518,8 +1526,9 @@ function filterClients() {
       actions.append(button, document.createTextNode(' '));
       return button;
     };
-    const showCredentials = mode =>
-      abrirCred(mode, c.client_code, c.host || '', c.username || '', c.password || '', c.validade || '');
+    const showCredentials = mode => {
+      void openCredentialEditor(mode, c).catch(error => alert(error.message));
+    };
     if (!blocked) {
       if (status !== 'ok') addAction('✅', 'btn-activate', () => showCredentials('ativar'));
       const edit = addAction('✏️', 'btn-edit', () => showCredentials('editar'));
@@ -1739,7 +1748,7 @@ async function openDetail(code) {
     if (!isCurrentDetail(state)) return;
     applyFullDetail(d);
     const server = d.xtream;
-    if (!state.stored && server?.host && server.username && server.password &&
+    if (!state.stored && server?.configured && server.host &&
         !document.getElementById('btnTest').disabled) {
       void testConnection(true);
     }
@@ -1761,8 +1770,8 @@ function applyLocalDetail(c) {
   document.getElementById('mdDevice').textContent   = c.device_model || 'Não informado pelo app';
   document.getElementById('mdApk').textContent      = c.apk_version ? `v${c.apk_version}` : 'Não informada';
   document.getElementById('mdHost').textContent     = c.host || 'Não configurado';
-  document.getElementById('mdUser').textContent     = c.username || 'Não configurado';
-  document.getElementById('mdPass').textContent     = c.password || 'Não configurada';
+  document.getElementById('mdUser').textContent     = c.has_credentials ? 'Oculto até editar' : 'Não configurado';
+  document.getElementById('mdPass').textContent     = c.has_credentials ? 'Oculta' : 'Não configurada';
   detailValidity.stored = c.validade;
   renderDetailValidity();
 }
@@ -1774,7 +1783,7 @@ function applyFullDetail(d) {
   const c  = d.appReq;
   const xc = d.xtream;
   applyLocalDetail({
-    ...c, host: xc?.host, username: xc?.username, password: xc?.password,
+    ...c, host: xc?.host, has_credentials: Boolean(xc?.configured),
     validade: c.customer_validade || xc?.validade
   });
   if (c.last_seen) document.getElementById('mdLastSeen').textContent = `${ago(c.last_seen)}\n${fmt(c.last_seen)}`;
@@ -1854,11 +1863,24 @@ async function testConnection(automatic = false) {
   }
 }
 
-function editarDoCurrent() {
+async function editarDoCurrent() {
   const c = allClients.find(x => x.client_code === currentDetailCode);
   if (!c) return;
-  closeModal('modalDetail');
-  abrirCred('editar', c.client_code, c.host||'', c.username||'', c.password||'', c.validade||'');
+  await openCredentialEditor('editar', c, true).catch(error => alert(error.message));
+}
+
+async function openCredentialEditor(mode, client, closeDetails = false) {
+  let credentials = { host: '', username: '', password: '', validade: client.validade || '' };
+  if (client.xtream_id) {
+    const response = await fetch('/admin/clients/' + encodeURIComponent(client.client_code) + '/credentials');
+    if (response.status === 401) { logout(); return; }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Não foi possível carregar as credenciais.');
+    credentials = data;
+  }
+  if (closeDetails) closeModal('modalDetail');
+  abrirCred(mode, client.client_code, credentials.host || client.host || '',
+    credentials.username || '', credentials.password || '', credentials.validade || '');
 }
 
 // ═══════════════ MODAL CREDENCIAIS ═══════════════
@@ -2028,7 +2050,7 @@ async function loadXtream() {
     document.getElementById('dXtream').textContent = data.length;
 
     const tbody = document.getElementById('xtreamTable');
-    if (!data.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma credencial</td></tr>'; return; }
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhuma credencial</td></tr>'; return; }
     const credentialRows = data.map(x => {
       const row = document.createElement('tr');
       const host = textElement('td', x.host || '—');
@@ -2036,7 +2058,6 @@ async function loadXtream() {
       const time = textElement('td', fmt(x.extracted_at));
       time.style.cssText = 'font-size:11px;color:#666';
       row.append(textElement('td', x.id), textElement('td', x.whatsapp_number || '—'), host,
-        textElement('td', x.username || '—', 'mono'), textElement('td', x.password || '—', 'mono'),
         textElement('td', x.validade || '—'), time);
       return row;
     });
@@ -2048,7 +2069,7 @@ async function loadXtream() {
       const time = textElement('td', fmt(x.extracted_at));
       time.style.cssText = 'font-size:11px;color:#666';
       row.append(textElement('td', x.whatsapp_number || '—'), host,
-        textElement('td', x.username || '—', 'mono'), textElement('td', x.validade || '—'), time);
+        textElement('td', x.validade || '—'), time);
       return row;
     });
     document.getElementById('recentXtream').replaceChildren(...recentRows);

@@ -1,5 +1,11 @@
 # Histórico do painel
 
+## 1.0.5
+
+- As listagens e os detalhes administrativos não recebem mais usuário, senha nem URL M3U. O editor carrega as credenciais somente quando é aberto para aquele cliente.
+- A senha fica mascarada nos formulários e os campos de usuário e senha são apagados ao fechar os modais.
+- As respostas administrativas e as rotas de status do APK usam `Cache-Control: no-store`; os formatos de ativação e atualização do APK não mudaram.
+
 ## 1.0.4
 
 - A lista de canais em Jogos e Canais ganhou um seletor recolhido para consultar os canais de um servidor Xtream de referência ou de uma conta BlueTV ativa.

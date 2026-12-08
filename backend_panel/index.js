@@ -139,6 +139,7 @@ function parseCookies(req) {
 // Middleware para validar sessão a partir do cookie 'sid'
 // Atualiza last_activity em DB a cada requisição protegida
 async function requireAuth(req, res, next) {
+  res.set('Cache-Control', 'no-store, private');
   try {
     const cookies = parseCookies(req);
     const sid = cookies.sid;
@@ -534,7 +535,9 @@ app.get("/api/clients", requireAuth, async (req, res) => {
         ar.created_at, ar.updated_at, ar.xtream_id,
         ar.device_model, ar.apk_version, ar.last_seen,
         ar.current_channel, ar.is_online,
-        xc.host, xc.username, xc.password, COALESCE(ar.customer_validade, xc.validade) AS validade, xc.m3u_url, xc.plano
+        xc.host,
+        CASE WHEN NULLIF(TRIM(xc.username), '') IS NOT NULL AND NULLIF(TRIM(xc.password), '') IS NOT NULL THEN 1 ELSE 0 END AS has_credentials,
+        COALESCE(ar.customer_validade, xc.validade) AS validade, xc.plano
       FROM app_requests ar
       LEFT JOIN xtream_credentials xc ON ar.xtream_id = xc.id
       ORDER BY ar.last_seen DESC NULLS LAST, ar.updated_at DESC
@@ -543,6 +546,28 @@ app.get("/api/clients", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("Erro ao buscar clients:", errorLabel(err));
     return res.status(500).json({ error: "Erro ao buscar clients" });
+  }
+});
+
+// Credenciais completas são carregadas somente quando o administrador abre a edição de um cliente.
+app.get('/admin/clients/:code/credentials', requireAuth, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store, private');
+    const code = String(req.params.code || '').trim().toUpperCase();
+    if (!code || code.length > 80) return res.status(400).json({ error: 'Código de cliente inválido.' });
+    const credentials = await db.get(
+      `SELECT xc.host, xc.username, xc.password,
+              COALESCE(ar.customer_validade, xc.validade) AS validade
+       FROM app_requests ar
+       JOIN xtream_credentials xc ON xc.id = ar.xtream_id
+       WHERE ar.client_code = ?`,
+      [code]
+    );
+    if (!credentials) return res.status(404).json({ error: 'Credenciais não encontradas.' });
+    return res.json(credentials);
+  } catch (error) {
+    console.error('Erro ao carregar credenciais para edição:', errorLabel(error));
+    return res.status(500).json({ error: 'Não foi possível carregar as credenciais.' });
   }
 });
 
@@ -648,7 +673,12 @@ app.get('/admin/client-detail/:code', requireAuth, async (req, res) => {
     if (!appReq) return res.status(404).json({ error: 'Cliente não encontrado' });
 
     const xtream = appReq.xtream_id
-      ? await db.get('SELECT * FROM xtream_credentials WHERE id = ?', [appReq.xtream_id])
+      ? await db.get(
+          `SELECT id, host, validade, plano, extracted_at,
+                  CASE WHEN NULLIF(TRIM(username), '') IS NOT NULL AND NULLIF(TRIM(password), '') IS NOT NULL THEN 1 ELSE 0 END AS configured
+           FROM xtream_credentials WHERE id = ?`,
+          [appReq.xtream_id]
+        )
       : null;
 
     const events = await db.all(
@@ -1275,6 +1305,7 @@ app.post("/app/request", requireApiKey, async (req, res) => {
 // - Se ok, retorna credenciais Xtream limpas
 // =====================
 app.get("/app/status", requireApiKey, async (req, res) => {
+  res.set('Cache-Control', 'no-store, private');
   try {
     const clientCode = req.query.client_code;
     const requestId = req.query.request_id;
@@ -1346,7 +1377,7 @@ app.get("/app/status", requireApiKey, async (req, res) => {
 app.get("/api/debug/xtream", requireAuth, async (req, res) => {
   try {
     const rows = await db.all(
-      "SELECT id, request_id, whatsapp_number, host, username, password, validade, extracted_at FROM xtream_credentials ORDER BY id DESC LIMIT 50",
+      "SELECT id, request_id, whatsapp_number, host, validade, extracted_at FROM xtream_credentials ORDER BY id DESC LIMIT 50",
       []
     );
     res.json(rows);
@@ -1427,6 +1458,7 @@ setInterval(refreshBestDns, DNS_TEST_INTERVAL_MS);
 // APP: STATUS BLUETV-XXXXX
 // =====================
 app.get('/app/status/bluetv/:clientId', async (req, res) => {
+  res.set('Cache-Control', 'no-store, private');
   const apiKey = req.headers['x-api-key'] || req.query.key;
   if (apiKey !== config.APP_API_KEY) {
     return res.status(401).json({ success: false, error: 'Invalid API key' });
@@ -1934,7 +1966,9 @@ app.get('/app/status/debug/:clientId', requireAuth, async (req, res) => {
     if (!appRequest) return res.json({ found: false, clientId });
     
     const xtream = appRequest.xtream_id ? await db.get(
-      "SELECT * FROM xtream_credentials WHERE id = ?",
+      `SELECT host,
+              CASE WHEN NULLIF(TRIM(username), '') IS NOT NULL AND NULLIF(TRIM(password), '') IS NOT NULL THEN 1 ELSE 0 END AS configured
+       FROM xtream_credentials WHERE id = ?`,
       [appRequest.xtream_id]
     ) : null;
 
@@ -1944,7 +1978,7 @@ app.get('/app/status/debug/:clientId', requireAuth, async (req, res) => {
       status: appRequest.status,
       xtream_id: appRequest.xtream_id,
       whatsapp: appRequest.whatsapp_number,
-      xtream: xtream ? { host: xtream.host, username: xtream.username } : null
+      xtream: xtream ? { host: xtream.host, configured: Boolean(xtream.configured) } : null
     });
   } catch (err) {
     console.error('Erro no diagnóstico administrativo:', errorLabel(err));
@@ -1970,10 +2004,8 @@ app.get('/api/debug/clients', requireAuth, async (req, res) => {
         ar.updated_at,
         ar.xtream_id,
         xc.host,
-        xc.username,
-        xc.password,
+        CASE WHEN NULLIF(TRIM(xc.username), '') IS NOT NULL AND NULLIF(TRIM(xc.password), '') IS NOT NULL THEN 1 ELSE 0 END AS has_credentials,
         xc.validade,
-        xc.m3u_url,
         xc.plano
       FROM app_requests ar
       LEFT JOIN xtream_credentials xc ON ar.xtream_id = xc.id
