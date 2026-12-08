@@ -78,6 +78,12 @@ sequenceDiagram
 ### Webhook Evolution
 - `POST /webhook/evolution`: Recebe o comando `ATIVAR_TESTE` enviado pelo cliente.
 
+### Autenticação dos webhooks
+
+Os handlers de Evolution e BotBot exigem um segredo de pelo menos 32 bytes no cabeçalho `X-Webhook-Secret` (ou `Authorization: Bearer ...`). Configure os segredos somente no ambiente do servidor e na integração que envia cada evento; nunca os grave no repositório. O backend usa `EVOLUTION_WEBHOOK_SECRET` para `/webhook/evolution` e `BOTBOT_WEBHOOK_SECRET` para `/webhook/botbot` e `/webhook/whatsapp`.
+
+**Migração obrigatória antes de publicar esta proteção:** configure e valide os cabeçalhos nas integrações primeiro. O `docker-compose.yml` atual usa a URL global da Evolution sem cabeçalho customizado, e o suporte da versão Evolution instalada precisa ser confirmado antes de trocar esse modo. Também confirme que o BotBot permite cabeçalho customizado. Sem os segredos, os handlers respondem `503`; com segredo configurado e cabeçalho ausente/incorreto, respondem `401`. Não publique esta alteração até ambos os emissores legítimos estarem preparados.
+
 ### Aba Evolution no painel administrativo
 
 Configure no backend BlueTV as variáveis `EVOLUTION_API_URL` (endereço HTTPS da API), `EVOLUTION_API_KEY` (chave do serviço Evolution) e, opcionalmente, `EVOLUTION_INSTANCE` (nome da instância que o painel deve exibir).
