@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const db = require("./db");
 const config = require("./config");
 const errorLabel = require('./log-error');
+const { requireWebhookSecret } = require('./webhook-auth');
 const { isXtreamResponse, parseXtreamMessage, extractM3uUrl,
         parseAtivarTesteCommand, parseClientIdFromMessage } = require('./parser');
 const { syncFootball, getCache, getCacheDate, _restoreCache } = require('./services/football');
@@ -303,7 +304,7 @@ app.get("/api/whatsapp-link", async (req, res) => {
 // Impede que o mesmo número crie mais de um teste
 // =====================
 
-app.post("/webhook/whatsapp", async (req, res) => {
+app.post("/webhook/whatsapp", requireWebhookSecret('BOTBOT_WEBHOOK_SECRET'), async (req, res) => {
   try {
     console.log("Webhook WhatsApp recebido");
 
@@ -1005,7 +1006,7 @@ app.get('/admin/stats', requireAuth, async (req, res) => {
 // 4. Cliente confirma envio -> mensagem INBOUND chega aqui via Evolution API
 // 5. Backend extrai login/senha, usa DNS fixo, salva credenciais
 // =====================
-app.post('/webhook/evolution', async (req, res) => {
+app.post('/webhook/evolution', requireWebhookSecret('EVOLUTION_WEBHOOK_SECRET'), async (req, res) => {
   try {
     const body = req.body;
     console.log('📨 Evolution webhook recebido');
@@ -1768,7 +1769,7 @@ function extractEvolutionSenderPhone(key, data, body) {
   return null;
 }
 
-app.post('/webhook/botbot', async (req, res) => {
+app.post('/webhook/botbot', requireWebhookSecret('BOTBOT_WEBHOOK_SECRET'), async (req, res) => {
   try {
     const body = req.body;
     console.log("Webhook BotBot recebido");
